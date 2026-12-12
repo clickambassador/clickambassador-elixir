@@ -1,0 +1,13 @@
+/_build/
+/deps/
+/doc/
+/cover/
+/priv/plts/
+/dist/
+*.ez
+clickambassador-*.tar
+erl_crash.dump
+mix.lock
+.DS_Store
+.env*
+__pycache__/

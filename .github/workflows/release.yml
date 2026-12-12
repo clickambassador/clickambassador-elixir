@@ -1,0 +1,59 @@
+name: Release
+
+# A v* tag builds the Hex package tarball, attests its provenance and attaches it to a GitHub Release.
+# Publishing to hex.pm happens only when the repository secret HEX_API_KEY exists (see the README).
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          elixir-version: "1.20"
+          otp-version: "29"
+      - name: Check the tag against the package version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          grep -q "@version \"$version\"" mix.exs \
+            || { echo "::error::Tag $GITHUB_REF_NAME does not match @version in mix.exs"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Check that the generated code matches the vendored spec
+        run: python3 scripts/generate.py && git diff --exit-code
+      - run: mix deps.get
+      - run: mix test
+        env:
+          MIX_ENV: test
+      - name: Build the Hex package
+        run: |
+          mkdir dist
+          mix hex.build --output "dist/clickambassador-$VERSION.tar"
+          (cd dist && sha256sum * > SHA256SUMS)
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/clickambassador-*.tar
+      - name: Release notes from the changelog
+        run: |
+          awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" {on=1; next} on && /^## \[/ {exit} on' CHANGELOG.md > notes.md
+          test -s notes.md || echo "Release $VERSION" > notes.md
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file notes.md
+      - name: Publish to hex.pm
+        if: env.HEX_API_KEY != ''
+        run: mix hex.publish --yes
+      - name: hex.pm publishing is not set up
+        if: env.HEX_API_KEY == ''
+        run: echo "::notice::Not published to hex.pm - the repository secret HEX_API_KEY does not exist. See 'Releasing' in the README."
