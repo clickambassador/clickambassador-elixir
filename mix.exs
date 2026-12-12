@@ -20,7 +20,7 @@ defmodule ClickAmbassador.MixProject do
       source_url: @source_url,
       homepage_url: "https://clickambassador.com/developers",
       docs: [main: "readme", extras: ["README.md", "CHANGELOG.md"], source_ref: "v#{@version}"],
-      dialyzer: [plt_local_path: "priv/plts", plt_core_path: "priv/plts"]
+      dialyzer: [plt_local_path: "priv/plts", plt_core_path: "priv/plts", plt_add_apps: [:ex_unit]]
     ]
   end
 
