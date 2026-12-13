@@ -855,7 +855,7 @@ defmodule ClickAmbassador.Models.CampaignListingQuestionsItem do
 
   * `:id` - string
   * `:label` - string
-  * `:type` - One of: `short_text`, `long_text`, `single_choice`, `link`.
+  * `:type` - One of: `short_text`, `long_text`, `single_choice`, `link`, `file`.
   * `:options` - list of string
   * `:required` - boolean
   """
@@ -1073,6 +1073,190 @@ defmodule ClickAmbassador.Models.Invitation do
       expires_at: ClickAmbassador.Decode.datetime(map["expiresAt"]),
       created_by: map["createdBy"],
       created_at: ClickAmbassador.Decode.datetime(map["createdAt"])
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.ContentDraft do
+  @moduledoc """
+  `ContentDraft` of the API document.
+
+  ## Fields
+
+  * `:id` - string
+  * `:participation_id` - string
+  * `:campaign_id` - string
+  * `:creator_id` - string
+  * `:platform` - One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+  * `:status` - One of: `pending`, `changes_requested`, `approved`, `rejected`.
+  * `:rounds` - Every version the creator sent with the answer it got, oldest first; the last is the current
+    one
+  * `:checks` - The current caption and hashtags against the brief: mentions, hashtags, disclosure,
+    prohibited claims
+  * `:publication_id` - string
+  * `:submitted_at` - DateTime or ISO 8601 string
+  * `:decided_at` - DateTime or ISO 8601 string
+  * `:created_at` - DateTime or ISO 8601 string
+  * `:creator_name` - string
+  * `:creator_username` - string
+  * `:campaign_name` - string
+  """
+
+  defstruct [:id, :participation_id, :campaign_id, :creator_id, :platform, :status, :rounds, :checks, :publication_id, :submitted_at, :decided_at, :created_at, :creator_name, :creator_username, :campaign_name]
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          participation_id: String.t(),
+          campaign_id: String.t(),
+          creator_id: String.t(),
+          platform: String.t(),
+          status: String.t(),
+          rounds: [ClickAmbassador.Models.ContentDraftRoundsItem.t()],
+          checks: [ClickAmbassador.Models.ContentDraftChecksItem.t()],
+          publication_id: String.t() | nil,
+          submitted_at: DateTime.t(),
+          decided_at: DateTime.t() | nil,
+          created_at: DateTime.t(),
+          creator_name: String.t(),
+          creator_username: String.t(),
+          campaign_name: String.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      id: map["id"],
+      participation_id: map["participationId"],
+      campaign_id: map["campaignId"],
+      creator_id: map["creatorId"],
+      platform: map["platform"],
+      status: map["status"],
+      rounds: ClickAmbassador.Decode.list(map["rounds"], &ClickAmbassador.Models.ContentDraftRoundsItem.from_map/1),
+      checks: ClickAmbassador.Decode.list(map["checks"], &ClickAmbassador.Models.ContentDraftChecksItem.from_map/1),
+      publication_id: map["publicationId"],
+      submitted_at: ClickAmbassador.Decode.datetime(map["submittedAt"]),
+      decided_at: ClickAmbassador.Decode.datetime(map["decidedAt"]),
+      created_at: ClickAmbassador.Decode.datetime(map["createdAt"]),
+      creator_name: map["creatorName"],
+      creator_username: map["creatorUsername"],
+      campaign_name: map["campaignName"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.ContentDraftRoundsItem do
+  @moduledoc """
+  `ContentDraftRoundsItem` of the API document.
+
+  ## Fields
+
+  * `:version` - integer
+  * `:url` - string
+  * `:caption` - string
+  * `:hashtags` - list of string
+  * `:note` - string
+  * `:submitted_at` - DateTime or ISO 8601 string
+  * `:decision` - One of: `approve`, `request_changes`, `reject`.
+  * `:feedback` - string
+  * `:comments` - list of map
+  * `:decided_at` - DateTime or ISO 8601 string
+  * `:by` - `deadline`: approved because the review deadline passed One of: `review`, `deadline`.
+  """
+
+  defstruct [:version, :url, :caption, :hashtags, :note, :submitted_at, :decision, :feedback, :comments, :decided_at, :by]
+
+  @type t :: %__MODULE__{
+          version: integer(),
+          url: String.t(),
+          caption: String.t() | nil,
+          hashtags: [String.t()],
+          note: String.t() | nil,
+          submitted_at: DateTime.t(),
+          decision: String.t() | nil,
+          feedback: String.t() | nil,
+          comments: [ClickAmbassador.Models.ContentDraftRoundsItemCommentsItem.t()] | nil,
+          decided_at: DateTime.t() | nil,
+          by: String.t() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      version: map["version"],
+      url: map["url"],
+      caption: map["caption"],
+      hashtags: map["hashtags"],
+      note: map["note"],
+      submitted_at: ClickAmbassador.Decode.datetime(map["submittedAt"]),
+      decision: map["decision"],
+      feedback: map["feedback"],
+      comments: ClickAmbassador.Decode.list(map["comments"], &ClickAmbassador.Models.ContentDraftRoundsItemCommentsItem.from_map/1),
+      decided_at: ClickAmbassador.Decode.datetime(map["decidedAt"]),
+      by: map["by"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.ContentDraftRoundsItemCommentsItem do
+  @moduledoc """
+  `ContentDraftRoundsItemCommentsItem` of the API document.
+
+  ## Fields
+
+  * `:at_seconds` - Where in the video, in seconds
+  * `:text` - string
+  """
+
+  defstruct [:at_seconds, :text]
+
+  @type t :: %__MODULE__{
+          at_seconds: number() | nil,
+          text: String.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      at_seconds: map["atSeconds"],
+      text: map["text"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.ContentDraftChecksItem do
+  @moduledoc """
+  `ContentDraftChecksItem` of the API document.
+
+  ## Fields
+
+  * `:rule` - string
+  * `:ok` - boolean
+  """
+
+  defstruct [:rule, :ok]
+
+  @type t :: %__MODULE__{
+          rule: String.t(),
+          ok: boolean()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      rule: map["rule"],
+      ok: map["ok"]
     }
   end
 end
@@ -3131,6 +3315,47 @@ defmodule ClickAmbassador.Models.AutomationRuleConfig do
   end
 end
 
+defmodule ClickAmbassador.Models.WebhookWithSecret do
+  @moduledoc """
+  `WebhookWithSecret` of the API document.
+
+  ## Fields
+
+  * `:id` - string
+  * `:org_id` - string
+  * `:url` - string
+  * `:events` - list of string
+  * `:created_at` - DateTime or ISO 8601 string
+  * `:secret` - Signs every delivery. Shown only here
+  """
+
+  defstruct [:id, :org_id, :url, :events, :created_at, :secret]
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          org_id: String.t(),
+          url: String.t(),
+          events: [String.t()],
+          created_at: DateTime.t(),
+          secret: String.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      id: map["id"],
+      org_id: map["orgId"],
+      url: map["url"],
+      events: map["events"],
+      created_at: ClickAmbassador.Decode.datetime(map["createdAt"]),
+      secret: map["secret"]
+    }
+  end
+end
+
 defmodule ClickAmbassador.Models.Asset do
   @moduledoc """
   `Asset` of the API document.
@@ -3180,6 +3405,41 @@ defmodule ClickAmbassador.Models.Asset do
       usage_notes: map["usageNotes"],
       uploaded_by: map["uploadedBy"],
       created_at: ClickAmbassador.Decode.datetime(map["createdAt"])
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.AssetUpload do
+  @moduledoc """
+  `AssetUpload` of the API document.
+
+  ## Fields
+
+  * `:upload_url` - PUT the file's bytes here
+  * `:headers` - Send these with the PUT
+  * `:url` - Where the file is read once uploaded: the `url` for assets.create
+  * `:expires_at` - The upload address stops working then
+  """
+
+  defstruct [:upload_url, :headers, :url, :expires_at]
+
+  @type t :: %__MODULE__{
+          upload_url: String.t(),
+          headers: %{optional(String.t()) => String.t()},
+          url: String.t(),
+          expires_at: DateTime.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      upload_url: map["uploadUrl"],
+      headers: map["headers"],
+      url: map["url"],
+      expires_at: ClickAmbassador.Decode.datetime(map["expiresAt"])
     }
   end
 end
@@ -5848,20 +6108,21 @@ defmodule ClickAmbassador.Models.CreatorCampaignOfferBrief do
 
   ## Fields
 
-  * `:objective` - string
-  * `:messaging` - string
-  * `:required_mentions` - list of string
-  * `:hashtags` - list of string
-  * `:prohibited_claims` - list of string
-  * `:length_guidance` - string
-  * `:editing_requirements` - string
-  * `:platform_notes` - map of string
-  * `:disclosure` - string
-  * `:publication_instructions` - string
-  * `:example_urls` - list of string
+  * `:objective` - Required to publish. What the content should achieve
+  * `:messaging` - Key points to get across
+  * `:required_mentions` - Accounts or names every publication must mention
+  * `:hashtags` - Hashtags every publication must carry
+  * `:prohibited_claims` - Things creators must not say
+  * `:angles` - Content angles creators can pick from, like "before and after" or "day in the life"
+  * `:length_guidance` - How long a clip should be, like 15 to 45 seconds
+  * `:editing_requirements` - Captions, format, watermark and similar rules
+  * `:platform_notes` - A note per platform, keyed by platform name
+  * `:disclosure` - The ad disclosure creators must use, like #ad
+  * `:publication_instructions` - How and when to post
+  * `:example_urls` - Links to content that shows the style wanted
   """
 
-  defstruct [:objective, :messaging, :required_mentions, :hashtags, :prohibited_claims, :length_guidance, :editing_requirements, :platform_notes, :disclosure, :publication_instructions, :example_urls]
+  defstruct [:objective, :messaging, :required_mentions, :hashtags, :prohibited_claims, :angles, :length_guidance, :editing_requirements, :platform_notes, :disclosure, :publication_instructions, :example_urls]
 
   @type t :: %__MODULE__{
           objective: String.t(),
@@ -5869,6 +6130,7 @@ defmodule ClickAmbassador.Models.CreatorCampaignOfferBrief do
           required_mentions: [String.t()],
           hashtags: [String.t()],
           prohibited_claims: [String.t()],
+          angles: [String.t()],
           length_guidance: String.t() | nil,
           editing_requirements: String.t() | nil,
           platform_notes: %{optional(String.t()) => String.t()},
@@ -5888,6 +6150,7 @@ defmodule ClickAmbassador.Models.CreatorCampaignOfferBrief do
       required_mentions: map["requiredMentions"],
       hashtags: map["hashtags"],
       prohibited_claims: map["prohibitedClaims"],
+      angles: map["angles"],
       length_guidance: map["lengthGuidance"],
       editing_requirements: map["editingRequirements"],
       platform_notes: map["platformNotes"],
@@ -6014,7 +6277,7 @@ defmodule ClickAmbassador.Models.CreatorCampaignOfferPresentationQuestionsItem d
 
   * `:id` - string
   * `:label` - string
-  * `:type` - One of: `short_text`, `long_text`, `single_choice`, `link`.
+  * `:type` - One of: `short_text`, `long_text`, `single_choice`, `link`, `file`.
   * `:options` - list of string
   * `:required` - boolean
   """
@@ -6223,20 +6486,21 @@ defmodule ClickAmbassador.Models.CreatorInvitationPreviewCampaignBrief do
 
   ## Fields
 
-  * `:objective` - string
-  * `:messaging` - string
-  * `:required_mentions` - list of string
-  * `:hashtags` - list of string
-  * `:prohibited_claims` - list of string
-  * `:length_guidance` - string
-  * `:editing_requirements` - string
-  * `:platform_notes` - map of string
-  * `:disclosure` - string
-  * `:publication_instructions` - string
-  * `:example_urls` - list of string
+  * `:objective` - Required to publish. What the content should achieve
+  * `:messaging` - Key points to get across
+  * `:required_mentions` - Accounts or names every publication must mention
+  * `:hashtags` - Hashtags every publication must carry
+  * `:prohibited_claims` - Things creators must not say
+  * `:angles` - Content angles creators can pick from, like "before and after" or "day in the life"
+  * `:length_guidance` - How long a clip should be, like 15 to 45 seconds
+  * `:editing_requirements` - Captions, format, watermark and similar rules
+  * `:platform_notes` - A note per platform, keyed by platform name
+  * `:disclosure` - The ad disclosure creators must use, like #ad
+  * `:publication_instructions` - How and when to post
+  * `:example_urls` - Links to content that shows the style wanted
   """
 
-  defstruct [:objective, :messaging, :required_mentions, :hashtags, :prohibited_claims, :length_guidance, :editing_requirements, :platform_notes, :disclosure, :publication_instructions, :example_urls]
+  defstruct [:objective, :messaging, :required_mentions, :hashtags, :prohibited_claims, :angles, :length_guidance, :editing_requirements, :platform_notes, :disclosure, :publication_instructions, :example_urls]
 
   @type t :: %__MODULE__{
           objective: String.t(),
@@ -6244,6 +6508,7 @@ defmodule ClickAmbassador.Models.CreatorInvitationPreviewCampaignBrief do
           required_mentions: [String.t()],
           hashtags: [String.t()],
           prohibited_claims: [String.t()],
+          angles: [String.t()],
           length_guidance: String.t() | nil,
           editing_requirements: String.t() | nil,
           platform_notes: %{optional(String.t()) => String.t()},
@@ -6263,6 +6528,7 @@ defmodule ClickAmbassador.Models.CreatorInvitationPreviewCampaignBrief do
       required_mentions: map["requiredMentions"],
       hashtags: map["hashtags"],
       prohibited_claims: map["prohibitedClaims"],
+      angles: map["angles"],
       length_guidance: map["lengthGuidance"],
       editing_requirements: map["editingRequirements"],
       platform_notes: map["platformNotes"],
@@ -6538,6 +6804,224 @@ defmodule ClickAmbassador.Models.CreatorReferralLinkDetailDailyClicksItem do
     %__MODULE__{
       day: map["day"],
       clicks: map["clicks"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CreatorDraft do
+  @moduledoc """
+  `CreatorDraft` of the API document.
+
+  ## Fields
+
+  * `:id` - string
+  * `:participation_id` - string
+  * `:campaign_id` - string
+  * `:creator_id` - string
+  * `:platform` - One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+  * `:status` - One of: `pending`, `changes_requested`, `approved`, `rejected`.
+  * `:rounds` - Every version sent with the answer it got, oldest first; the last is the current one
+  * `:checks` - The current caption and hashtags against the brief; fix what is not ok before the reviewer
+    has to ask
+  * `:publication_id` - string
+  * `:submitted_at` - DateTime or ISO 8601 string
+  * `:decided_at` - DateTime or ISO 8601 string
+  * `:created_at` - DateTime or ISO 8601 string
+  * `:creator_name` - string
+  * `:creator_username` - string
+  * `:campaign_name` - string
+  """
+
+  defstruct [:id, :participation_id, :campaign_id, :creator_id, :platform, :status, :rounds, :checks, :publication_id, :submitted_at, :decided_at, :created_at, :creator_name, :creator_username, :campaign_name]
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          participation_id: String.t(),
+          campaign_id: String.t(),
+          creator_id: String.t(),
+          platform: String.t(),
+          status: String.t(),
+          rounds: [ClickAmbassador.Models.CreatorDraftRoundsItem.t()],
+          checks: [ClickAmbassador.Models.CreatorDraftChecksItem.t()],
+          publication_id: String.t() | nil,
+          submitted_at: DateTime.t(),
+          decided_at: DateTime.t() | nil,
+          created_at: DateTime.t(),
+          creator_name: String.t(),
+          creator_username: String.t(),
+          campaign_name: String.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      id: map["id"],
+      participation_id: map["participationId"],
+      campaign_id: map["campaignId"],
+      creator_id: map["creatorId"],
+      platform: map["platform"],
+      status: map["status"],
+      rounds: ClickAmbassador.Decode.list(map["rounds"], &ClickAmbassador.Models.CreatorDraftRoundsItem.from_map/1),
+      checks: ClickAmbassador.Decode.list(map["checks"], &ClickAmbassador.Models.CreatorDraftChecksItem.from_map/1),
+      publication_id: map["publicationId"],
+      submitted_at: ClickAmbassador.Decode.datetime(map["submittedAt"]),
+      decided_at: ClickAmbassador.Decode.datetime(map["decidedAt"]),
+      created_at: ClickAmbassador.Decode.datetime(map["createdAt"]),
+      creator_name: map["creatorName"],
+      creator_username: map["creatorUsername"],
+      campaign_name: map["campaignName"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CreatorDraftRoundsItem do
+  @moduledoc """
+  `CreatorDraftRoundsItem` of the API document.
+
+  ## Fields
+
+  * `:version` - integer
+  * `:url` - string
+  * `:caption` - string
+  * `:hashtags` - list of string
+  * `:note` - string
+  * `:submitted_at` - DateTime or ISO 8601 string
+  * `:decision` - One of: `approve`, `request_changes`, `reject`.
+  * `:feedback` - The reviewer's note
+  * `:comments` - list of map
+  * `:decided_at` - DateTime or ISO 8601 string
+  * `:by` - `deadline`: approved because the business did not answer in time One of: `review`, `deadline`.
+  """
+
+  defstruct [:version, :url, :caption, :hashtags, :note, :submitted_at, :decision, :feedback, :comments, :decided_at, :by]
+
+  @type t :: %__MODULE__{
+          version: integer(),
+          url: String.t(),
+          caption: String.t() | nil,
+          hashtags: [String.t()],
+          note: String.t() | nil,
+          submitted_at: DateTime.t(),
+          decision: String.t() | nil,
+          feedback: String.t() | nil,
+          comments: [ClickAmbassador.Models.CreatorDraftRoundsItemCommentsItem.t()] | nil,
+          decided_at: DateTime.t() | nil,
+          by: String.t() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      version: map["version"],
+      url: map["url"],
+      caption: map["caption"],
+      hashtags: map["hashtags"],
+      note: map["note"],
+      submitted_at: ClickAmbassador.Decode.datetime(map["submittedAt"]),
+      decision: map["decision"],
+      feedback: map["feedback"],
+      comments: ClickAmbassador.Decode.list(map["comments"], &ClickAmbassador.Models.CreatorDraftRoundsItemCommentsItem.from_map/1),
+      decided_at: ClickAmbassador.Decode.datetime(map["decidedAt"]),
+      by: map["by"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CreatorDraftRoundsItemCommentsItem do
+  @moduledoc """
+  `CreatorDraftRoundsItemCommentsItem` of the API document.
+
+  ## Fields
+
+  * `:at_seconds` - Where in the video, in seconds
+  * `:text` - string
+  """
+
+  defstruct [:at_seconds, :text]
+
+  @type t :: %__MODULE__{
+          at_seconds: number() | nil,
+          text: String.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      at_seconds: map["atSeconds"],
+      text: map["text"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CreatorDraftChecksItem do
+  @moduledoc """
+  `CreatorDraftChecksItem` of the API document.
+
+  ## Fields
+
+  * `:rule` - string
+  * `:ok` - boolean
+  """
+
+  defstruct [:rule, :ok]
+
+  @type t :: %__MODULE__{
+          rule: String.t(),
+          ok: boolean()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      rule: map["rule"],
+      ok: map["ok"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CreatorUpload do
+  @moduledoc """
+  `CreatorUpload` of the API document.
+
+  ## Fields
+
+  * `:upload_url` - string
+  * `:headers` - map of string
+  * `:url` - string
+  * `:expires_at` - DateTime or ISO 8601 string
+  """
+
+  defstruct [:upload_url, :headers, :url, :expires_at]
+
+  @type t :: %__MODULE__{
+          upload_url: String.t(),
+          headers: %{optional(String.t()) => String.t()},
+          url: String.t(),
+          expires_at: DateTime.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      upload_url: map["uploadUrl"],
+      headers: map["headers"],
+      url: map["url"],
+      expires_at: ClickAmbassador.Decode.datetime(map["expiresAt"])
     }
   end
 end
@@ -8271,20 +8755,21 @@ defmodule ClickAmbassador.Models.PublicCampaignBrief do
 
   ## Fields
 
-  * `:objective` - string
-  * `:messaging` - string
-  * `:required_mentions` - list of string
-  * `:hashtags` - list of string
-  * `:prohibited_claims` - list of string
-  * `:length_guidance` - string
-  * `:editing_requirements` - string
-  * `:platform_notes` - map of string
-  * `:disclosure` - string
-  * `:publication_instructions` - string
-  * `:example_urls` - list of string
+  * `:objective` - Required to publish. What the content should achieve
+  * `:messaging` - Key points to get across
+  * `:required_mentions` - Accounts or names every publication must mention
+  * `:hashtags` - Hashtags every publication must carry
+  * `:prohibited_claims` - Things creators must not say
+  * `:angles` - Content angles creators can pick from, like "before and after" or "day in the life"
+  * `:length_guidance` - How long a clip should be, like 15 to 45 seconds
+  * `:editing_requirements` - Captions, format, watermark and similar rules
+  * `:platform_notes` - A note per platform, keyed by platform name
+  * `:disclosure` - The ad disclosure creators must use, like #ad
+  * `:publication_instructions` - How and when to post
+  * `:example_urls` - Links to content that shows the style wanted
   """
 
-  defstruct [:objective, :messaging, :required_mentions, :hashtags, :prohibited_claims, :length_guidance, :editing_requirements, :platform_notes, :disclosure, :publication_instructions, :example_urls]
+  defstruct [:objective, :messaging, :required_mentions, :hashtags, :prohibited_claims, :angles, :length_guidance, :editing_requirements, :platform_notes, :disclosure, :publication_instructions, :example_urls]
 
   @type t :: %__MODULE__{
           objective: String.t(),
@@ -8292,6 +8777,7 @@ defmodule ClickAmbassador.Models.PublicCampaignBrief do
           required_mentions: [String.t()],
           hashtags: [String.t()],
           prohibited_claims: [String.t()],
+          angles: [String.t()],
           length_guidance: String.t() | nil,
           editing_requirements: String.t() | nil,
           platform_notes: %{optional(String.t()) => String.t()},
@@ -8311,6 +8797,7 @@ defmodule ClickAmbassador.Models.PublicCampaignBrief do
       required_mentions: map["requiredMentions"],
       hashtags: map["hashtags"],
       prohibited_claims: map["prohibitedClaims"],
+      angles: map["angles"],
       length_guidance: map["lengthGuidance"],
       editing_requirements: map["editingRequirements"],
       platform_notes: map["platformNotes"],
@@ -8437,7 +8924,7 @@ defmodule ClickAmbassador.Models.PublicCampaignPresentationQuestionsItem do
 
   * `:id` - string
   * `:label` - string
-  * `:type` - One of: `short_text`, `long_text`, `single_choice`, `link`.
+  * `:type` - One of: `short_text`, `long_text`, `single_choice`, `link`, `file`.
   * `:options` - list of string
   * `:required` - boolean
   """
@@ -10239,6 +10726,70 @@ end
 defmodule ClickAmbassador.Models.RulesDeleteData do
   @moduledoc """
   `RulesDeleteData` of the API document.
+
+  ## Fields
+
+  * `:deleted` - Always `True`.
+  """
+
+  defstruct [:deleted]
+
+  @type t :: %__MODULE__{
+          deleted: boolean()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      deleted: map["deleted"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.WebhooksListItem do
+  @moduledoc """
+  `WebhooksListItem` of the API document.
+
+  ## Fields
+
+  * `:id` - string
+  * `:org_id` - string
+  * `:url` - string
+  * `:events` - list of string
+  * `:created_at` - DateTime or ISO 8601 string
+  """
+
+  defstruct [:id, :org_id, :url, :events, :created_at]
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          org_id: String.t(),
+          url: String.t(),
+          events: [String.t()],
+          created_at: DateTime.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      id: map["id"],
+      org_id: map["orgId"],
+      url: map["url"],
+      events: map["events"],
+      created_at: ClickAmbassador.Decode.datetime(map["createdAt"])
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.WebhooksDeleteData do
+  @moduledoc """
+  `WebhooksDeleteData` of the API document.
 
   ## Fields
 

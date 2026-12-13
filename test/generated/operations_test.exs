@@ -241,6 +241,36 @@ defmodule ClickAmbassador.Generated.OperationsTest do
     Fixture.verify(f)
   end
 
+  test "drafts.list" do
+    f = Fixture.new("drafts.list")
+    assert {:ok, _} = ClickAmbassador.Drafts.list(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "drafts.get" do
+    f = Fixture.new("drafts.get")
+    assert {:ok, _} = ClickAmbassador.Drafts.get(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "drafts.approve" do
+    f = Fixture.new("drafts.approve")
+    assert {:ok, _} = ClickAmbassador.Drafts.approve(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "drafts.request_changes" do
+    f = Fixture.new("drafts.request_changes")
+    assert {:ok, _} = ClickAmbassador.Drafts.request_changes(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "drafts.reject" do
+    f = Fixture.new("drafts.reject")
+    assert {:ok, _} = ClickAmbassador.Drafts.reject(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
   test "publications.list" do
     f = Fixture.new("publications.list")
     assert {:ok, _} = ClickAmbassador.Publications.list(f.client, f.params)
@@ -475,6 +505,24 @@ defmodule ClickAmbassador.Generated.OperationsTest do
     Fixture.verify(f)
   end
 
+  test "webhooks.list" do
+    f = Fixture.new("webhooks.list")
+    assert {:ok, _} = ClickAmbassador.Webhooks.list(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "webhooks.create" do
+    f = Fixture.new("webhooks.create")
+    assert {:ok, _} = ClickAmbassador.Webhooks.create(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "webhooks.delete" do
+    f = Fixture.new("webhooks.delete")
+    assert {:ok, _} = ClickAmbassador.Webhooks.delete(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
   test "assets.list" do
     f = Fixture.new("assets.list")
     assert {:ok, _} = ClickAmbassador.Assets.list(f.client, f.params)
@@ -484,6 +532,12 @@ defmodule ClickAmbassador.Generated.OperationsTest do
   test "assets.create" do
     f = Fixture.new("assets.create")
     assert {:ok, _} = ClickAmbassador.Assets.create(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "assets.upload_url" do
+    f = Fixture.new("assets.upload_url")
+    assert {:ok, _} = ClickAmbassador.Assets.upload_url(f.client, f.params)
     Fixture.verify(f)
   end
 
@@ -928,6 +982,36 @@ defmodule ClickAmbassador.Generated.OperationsTest do
   test "referral_links.get" do
     f = Fixture.new("referral_links.get")
     assert {:ok, _} = ClickAmbassador.ReferralLinks.get(f.client, "id-participationId", f.params)
+    Fixture.verify(f)
+  end
+
+  test "creator.drafts.list" do
+    f = Fixture.new("creator.drafts.list")
+    assert {:ok, _} = ClickAmbassador.Creator.Drafts.list(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "creator.drafts.submit" do
+    f = Fixture.new("creator.drafts.submit")
+    assert {:ok, _} = ClickAmbassador.Creator.Drafts.submit(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "creator.drafts.get" do
+    f = Fixture.new("creator.drafts.get")
+    assert {:ok, _} = ClickAmbassador.Creator.Drafts.get(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "creator.drafts.revise" do
+    f = Fixture.new("creator.drafts.revise")
+    assert {:ok, _} = ClickAmbassador.Creator.Drafts.revise(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "creator.uploads.create" do
+    f = Fixture.new("creator.uploads.create")
+    assert {:ok, _} = ClickAmbassador.Creator.Uploads.create(f.client, f.params)
     Fixture.verify(f)
   end
 
