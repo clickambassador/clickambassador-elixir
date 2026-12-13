@@ -155,7 +155,7 @@ defmodule ClickAmbassador.Models.ApiToken do
 
   * `:id` - string
   * `:user_id` - string
-  * `:kind` - One of: `organization`, `creator`.
+  * `:kind` - One of: `organization`, `creator`, `account`.
   * `:org_id` - string
   * `:creator_id` - string
   * `:name` - string
@@ -237,6 +237,86 @@ defmodule ClickAmbassador.Models.MeLimits do
       requests_per_minute: map["requestsPerMinute"],
       daily_spend_cap_cents: map["dailySpendCapCents"],
       spent_today_cents: map["spentTodayCents"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.AccountOrganization do
+  @moduledoc """
+  `AccountOrganization` of the API document.
+
+  ## Fields
+
+  * `:id` - string
+  * `:kind` - One of: `business`, `agency`.
+  * `:name` - string
+  * `:slug` - string
+  * `:website` - string
+  * `:industry` - string
+  * `:description` - string
+  * `:logo_url` - string
+  * `:cover_url` - string
+  * `:tagline` - string
+  * `:accent_color` - string
+  * `:featured_campaign_id` - string
+  * `:country` - string
+  * `:contact_email` - string
+  * `:platform_fee_bps` - integer
+  * `:verified_at` - DateTime or ISO 8601 string
+  * `:suspended_at` - DateTime or ISO 8601 string
+  * `:created_at` - DateTime or ISO 8601 string
+  * `:role` - One of: `owner`, `admin`, `campaign_manager`, `recruiter`, `analyst`, `finance`, `viewer`.
+  """
+
+  defstruct [:id, :kind, :name, :slug, :website, :industry, :description, :logo_url, :cover_url, :tagline, :accent_color, :featured_campaign_id, :country, :contact_email, :platform_fee_bps, :verified_at, :suspended_at, :created_at, :role]
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          kind: String.t(),
+          name: String.t(),
+          slug: String.t(),
+          website: String.t() | nil,
+          industry: String.t() | nil,
+          description: String.t() | nil,
+          logo_url: String.t() | nil,
+          cover_url: String.t() | nil,
+          tagline: String.t() | nil,
+          accent_color: String.t() | nil,
+          featured_campaign_id: String.t() | nil,
+          country: String.t() | nil,
+          contact_email: String.t() | nil,
+          platform_fee_bps: integer() | nil,
+          verified_at: DateTime.t() | nil,
+          suspended_at: DateTime.t() | nil,
+          created_at: DateTime.t(),
+          role: String.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      id: map["id"],
+      kind: map["kind"],
+      name: map["name"],
+      slug: map["slug"],
+      website: map["website"],
+      industry: map["industry"],
+      description: map["description"],
+      logo_url: map["logoUrl"],
+      cover_url: map["coverUrl"],
+      tagline: map["tagline"],
+      accent_color: map["accentColor"],
+      featured_campaign_id: map["featuredCampaignId"],
+      country: map["country"],
+      contact_email: map["contactEmail"],
+      platform_fee_bps: map["platformFeeBps"],
+      verified_at: ClickAmbassador.Decode.datetime(map["verifiedAt"]),
+      suspended_at: ClickAmbassador.Decode.datetime(map["suspendedAt"]),
+      created_at: ClickAmbassador.Decode.datetime(map["createdAt"]),
+      role: map["role"]
     }
   end
 end
@@ -7931,11 +8011,12 @@ defmodule ClickAmbassador.Models.CreatorNotification do
   * `:title` - string
   * `:body` - string
   * `:href` - string
+  * `:org_id` - string
   * `:read_at` - DateTime or ISO 8601 string
   * `:created_at` - DateTime or ISO 8601 string
   """
 
-  defstruct [:id, :type, :title, :body, :href, :read_at, :created_at]
+  defstruct [:id, :type, :title, :body, :href, :org_id, :read_at, :created_at]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -7943,6 +8024,7 @@ defmodule ClickAmbassador.Models.CreatorNotification do
           title: String.t(),
           body: String.t() | nil,
           href: String.t() | nil,
+          org_id: String.t() | nil,
           read_at: DateTime.t() | nil,
           created_at: DateTime.t()
         }
@@ -7958,6 +8040,7 @@ defmodule ClickAmbassador.Models.CreatorNotification do
       title: map["title"],
       body: map["body"],
       href: map["href"],
+      org_id: map["orgId"],
       read_at: ClickAmbassador.Decode.datetime(map["readAt"]),
       created_at: ClickAmbassador.Decode.datetime(map["createdAt"])
     }

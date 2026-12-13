@@ -13,6 +13,18 @@ defmodule ClickAmbassador.Generated.OperationsTest do
     Fixture.verify(f)
   end
 
+  test "organizations.list" do
+    f = Fixture.new("organizations.list")
+    assert {:ok, _} = ClickAmbassador.Organizations.list(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "organizations.create" do
+    f = Fixture.new("organizations.create")
+    assert {:ok, _} = ClickAmbassador.Organizations.create(f.client, f.params)
+    Fixture.verify(f)
+  end
+
   test "tokens.list" do
     f = Fixture.new("tokens.list")
     assert {:ok, _} = ClickAmbassador.Tokens.list(f.client, f.params)
