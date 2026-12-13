@@ -24,6 +24,61 @@ defmodule ClickAmbassador.Me do
   end
 end
 
+defmodule ClickAmbassador.Organizations do
+  @moduledoc "The `organizations.*` operations."
+
+  @doc """
+  The organizations an account token can act in
+
+  Account tokens only. Every organization the token's user belongs to, with their role there. Send an
+  organization's `id` as the header `X-Organization-Id` to call business operations inside it.
+
+  Operation `organizations.list`; audience any; no scope needed. Options: see `ClickAmbassador`.
+  """
+  @spec list(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, [ClickAmbassador.Models.AccountOrganization.t()]} | {:error, ClickAmbassador.Error.t()}
+  def list(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "organizations.list", %{}, params, opts, fn body -> ClickAmbassador.Decode.list(body["data"], &ClickAmbassador.Models.AccountOrganization.from_map/1) end)
+  end
+
+  @doc "Like `list/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec list!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: [ClickAmbassador.Models.AccountOrganization.t()]
+  def list!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(list(client, params, opts))
+  end
+
+  @doc """
+  Create an organization with its first brand
+
+  Account tokens only. Creates a company with the token's user as owner and its first brand, as the
+  dashboard's onboarding does. Then send the new `id` as `X-Organization-Id` to set it up:
+  organization.update, organization.page.update, brands, campaigns. Free. Send an Idempotency-Key so a retry
+  does not create a second one.
+
+  ## Parameters
+
+    * `:name` (string, required) - body field
+    * `:website` (string) - body field
+    * `:industry` (string) - body field
+    * `:description` (string) - body field
+    * `:logo_url` (string) - body field
+    * `:country` (string) - ISO 3166-1 alpha-2
+    * `:contact_email` (string) - body field
+    * `:brand_name` (string) - The first brand; the organization's name when absent
+
+  Operation `organizations.create`; audience any; scope `organizations:write`. Options: see `ClickAmbassador`.
+  """
+  @spec create(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.AccountOrganization.t()} | {:error, ClickAmbassador.Error.t()}
+  def create(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "organizations.create", %{}, params, opts, fn body -> ClickAmbassador.Models.AccountOrganization.from_map(body["data"]) end)
+  end
+
+  @doc "Like `create/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec create!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.AccountOrganization.t()
+  def create!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(create(client, params, opts))
+  end
+end
+
 defmodule ClickAmbassador.Tokens do
   @moduledoc "The `tokens.*` operations."
 
@@ -966,8 +1021,8 @@ defmodule ClickAmbassador.Participations.Terms do
     * `id` - path parameter (string)
     * `:terms` (any JSON value, required) - body field
 
-  Operation `participations.terms.set`; audience business; scope `participations:write`. Options: see
-  `ClickAmbassador`.
+  Operation `participations.terms.set`; audience business; scope `participations:write`, `money:write`; moves
+  money (also needs `money:write`). Options: see `ClickAmbassador`.
   """
   @spec set(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Participation.t()} | {:error, ClickAmbassador.Error.t()}
   def set(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -1170,7 +1225,8 @@ defmodule ClickAmbassador.Publications do
 
   Decides on a submitted clip. `approve` verifies it, so its views earn from the campaign budget; `reject`
   ends it; `request_changes` sends it back to the creator; `flag` raises it for a fraud check. Every decision
-  except `approve` needs a note the creator can read.
+  except `approve` needs a note the creator can read. What an approval credits at once counts against the
+  token's daily cap; passing it undoes the call.
 
   ## Parameters
 
@@ -1178,8 +1234,8 @@ defmodule ClickAmbassador.Publications do
     * `:decision` (string, required) - One of: `approve`, `reject`, `request_changes`, `flag`.
     * `:note` (string) - body field
 
-  Operation `publications.review`; audience business; scope `publications:write`. Options: see
-  `ClickAmbassador`.
+  Operation `publications.review`; audience business; scope `publications:write`, `money:write`; moves money
+  (also needs `money:write`). Options: see `ClickAmbassador`.
   """
   @spec review(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Publication.t()} | {:error, ClickAmbassador.Error.t()}
   def review(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -1225,15 +1281,16 @@ defmodule ClickAmbassador.Publications.Metrics do
 
   For a clip whose platform cannot be synced: stores the view count a reviewer read off the post as a manual
   snapshot and settles the clip, so views above what was already paid earn from the campaign budget at the
-  campaign's rate. Returns what was credited now and the clip's total.
+  campaign's rate. Returns what was credited now and the clip's total. What is credited counts against the
+  token's daily cap; passing it undoes the call.
 
   ## Parameters
 
     * `id` - path parameter (string)
     * `:views` (integer, required) - body field
 
-  Operation `publications.metrics.record`; audience business; scope `publications:write`. Options: see
-  `ClickAmbassador`.
+  Operation `publications.metrics.record`; audience business; scope `publications:write`, `money:write`; moves
+  money (also needs `money:write`). Options: see `ClickAmbassador`.
   """
   @spec record(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.PublicationsMetricsRecordData.t()} | {:error, ClickAmbassador.Error.t()}
   def record(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -1292,7 +1349,8 @@ defmodule ClickAmbassador.Conversions do
   creatorCode or clickId; later events need only externalCustomerId. The bearer is an organization token or
   key, or the campaign's conversion secret (cas_...), which is how a program on another platform reports. The
   answer is { data: { attributed } }; false means no creator referred the customer. An attributed event
-  creates the creator's commission, charged to the campaign; repeating an eventId changes nothing.
+  creates the creator's commission, charged to the campaign; repeating an eventId changes nothing. With a
+  token or key the commission counts against its daily cap, and passing it undoes the call.
 
   ## Parameters
 
@@ -1311,8 +1369,8 @@ defmodule ClickAmbassador.Conversions do
     * `:order_id` (string) - body field
     * `:occurred_at` (DateTime or ISO 8601 string) - body field
 
-  Operation `conversions.report`; audience business; scope `conversions:write`. Options: see
-  `ClickAmbassador`.
+  Operation `conversions.report`; audience business; scope `conversions:write`, `money:write`; moves money
+  (also needs `money:write`). Options: see `ClickAmbassador`.
   """
   @spec report(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.ConversionsReportData.t()} | {:error, ClickAmbassador.Error.t()}
   def report(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
@@ -2103,7 +2161,8 @@ defmodule ClickAmbassador.Rules do
 
   Adds a rule that runs from now on. `auto_approve` accepts applicants as they apply, with the creating
   member's permissions. `view_milestone` pays `bonusCents` from the campaign budget each time a verified
-  publication reaches `views`, once per publication: that is a standing commitment of money. The other
+  publication reaches `views`, once per publication: that is a standing commitment of money, so creating or
+  changing such a rule needs the scope `money:write` and `bonusCents` within the token's daily cap. The other
   triggers only notify. View-based triggers are for clipping campaigns.
 
   ## Parameters
@@ -5430,7 +5489,8 @@ defmodule ClickAmbassador.PayoutProfile do
     * `:schedule` (string) - on_request: only creator.payouts.request pays. weekly: Mondays. monthly: the
       1st One of: `on_request`, `weekly`, `monthly`.
 
-  Operation `payout_profile.update`; audience creator; scope `payouts:write`. Options: see `ClickAmbassador`.
+  Operation `payout_profile.update`; audience creator; scope `payouts:write`, `money:write`; moves money (also
+  needs `money:write`). Options: see `ClickAmbassador`.
   """
   @spec update(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorPayoutProfile.t()} | {:error, ClickAmbassador.Error.t()}
   def update(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
