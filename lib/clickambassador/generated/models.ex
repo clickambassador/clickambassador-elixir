@@ -262,13 +262,15 @@ defmodule ClickAmbassador.Models.AccountOrganization do
   * `:country` - string
   * `:contact_email` - string
   * `:platform_fee_bps` - integer
+  * `:credit_limit_cents` - integer
+  * `:sandbox` - boolean
   * `:verified_at` - DateTime or ISO 8601 string
   * `:suspended_at` - DateTime or ISO 8601 string
   * `:created_at` - DateTime or ISO 8601 string
   * `:role` - One of: `owner`, `admin`, `campaign_manager`, `recruiter`, `analyst`, `finance`, `viewer`.
   """
 
-  defstruct [:id, :kind, :name, :slug, :website, :industry, :description, :logo_url, :cover_url, :tagline, :accent_color, :featured_campaign_id, :country, :contact_email, :platform_fee_bps, :verified_at, :suspended_at, :created_at, :role]
+  defstruct [:id, :kind, :name, :slug, :website, :industry, :description, :logo_url, :cover_url, :tagline, :accent_color, :featured_campaign_id, :country, :contact_email, :platform_fee_bps, :credit_limit_cents, :sandbox, :verified_at, :suspended_at, :created_at, :role]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -286,6 +288,8 @@ defmodule ClickAmbassador.Models.AccountOrganization do
           country: String.t() | nil,
           contact_email: String.t() | nil,
           platform_fee_bps: integer() | nil,
+          credit_limit_cents: integer(),
+          sandbox: boolean(),
           verified_at: DateTime.t() | nil,
           suspended_at: DateTime.t() | nil,
           created_at: DateTime.t(),
@@ -313,6 +317,8 @@ defmodule ClickAmbassador.Models.AccountOrganization do
       country: map["country"],
       contact_email: map["contactEmail"],
       platform_fee_bps: map["platformFeeBps"],
+      credit_limit_cents: map["creditLimitCents"],
+      sandbox: map["sandbox"],
       verified_at: ClickAmbassador.Decode.datetime(map["verifiedAt"]),
       suspended_at: ClickAmbassador.Decode.datetime(map["suspendedAt"]),
       created_at: ClickAmbassador.Decode.datetime(map["createdAt"]),
@@ -524,6 +530,7 @@ defmodule ClickAmbassador.Models.Campaign do
   * `:description` - string
   * `:status` - One of: `draft`, `pending_review`, `scheduled`, `active`, `paused`, `budget_exhausted`,
     `completed`, `cancelled`, `archived`.
+  * `:sandbox` - boolean
   * `:access_mode` - One of: `public`, `application`, `invite_only`.
   * `:starts_at` - DateTime or ISO 8601 string
   * `:ends_at` - DateTime or ISO 8601 string
@@ -544,7 +551,7 @@ defmodule ClickAmbassador.Models.Campaign do
   * `:created_at` - DateTime or ISO 8601 string
   """
 
-  defstruct [:id, :org_id, :brand_id, :type, :name, :description, :status, :access_mode, :starts_at, :ends_at, :platforms, :industry, :eligibility, :config, :brief, :presentation, :currency, :budget_cents, :earned_cents, :paid_cents, :moderation_note, :created_by, :published_at, :created_at]
+  defstruct [:id, :org_id, :brand_id, :type, :name, :description, :status, :sandbox, :access_mode, :starts_at, :ends_at, :platforms, :industry, :eligibility, :config, :brief, :presentation, :currency, :budget_cents, :earned_cents, :paid_cents, :moderation_note, :created_by, :published_at, :created_at]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -554,6 +561,7 @@ defmodule ClickAmbassador.Models.Campaign do
           name: String.t(),
           description: String.t() | nil,
           status: String.t(),
+          sandbox: boolean(),
           access_mode: String.t(),
           starts_at: DateTime.t() | nil,
           ends_at: DateTime.t() | nil,
@@ -586,6 +594,7 @@ defmodule ClickAmbassador.Models.Campaign do
       name: map["name"],
       description: map["description"],
       status: map["status"],
+      sandbox: map["sandbox"],
       access_mode: map["accessMode"],
       starts_at: ClickAmbassador.Decode.datetime(map["startsAt"]),
       ends_at: ClickAmbassador.Decode.datetime(map["endsAt"]),
@@ -1036,13 +1045,15 @@ defmodule ClickAmbassador.Models.Invitation do
   * `:creator_id` - string
   * `:email` - string
   * `:message` - string
+  * `:follow_up_days` - list of integer
+  * `:follow_ups_sent` - integer
   * `:status` - One of: `pending`, `accepted`, `revoked`, `expired`.
   * `:expires_at` - DateTime or ISO 8601 string
   * `:created_by` - string
   * `:created_at` - DateTime or ISO 8601 string
   """
 
-  defstruct [:id, :campaign_id, :token, :creator_id, :email, :message, :status, :expires_at, :created_by, :created_at]
+  defstruct [:id, :campaign_id, :token, :creator_id, :email, :message, :follow_up_days, :follow_ups_sent, :status, :expires_at, :created_by, :created_at]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -1051,6 +1062,8 @@ defmodule ClickAmbassador.Models.Invitation do
           creator_id: String.t() | nil,
           email: String.t() | nil,
           message: String.t() | nil,
+          follow_up_days: [integer()],
+          follow_ups_sent: integer(),
           status: String.t(),
           expires_at: DateTime.t() | nil,
           created_by: String.t() | nil,
@@ -1069,6 +1082,8 @@ defmodule ClickAmbassador.Models.Invitation do
       creator_id: map["creatorId"],
       email: map["email"],
       message: map["message"],
+      follow_up_days: map["followUpDays"],
+      follow_ups_sent: map["followUpsSent"],
       status: map["status"],
       expires_at: ClickAmbassador.Decode.datetime(map["expiresAt"]),
       created_by: map["createdBy"],
@@ -1091,9 +1106,12 @@ defmodule ClickAmbassador.Models.ContentDraft do
   * `:status` - One of: `pending`, `changes_requested`, `approved`, `rejected`.
   * `:rounds` - Every version the creator sent with the answer it got, oldest first; the last is the current
     one
-  * `:checks` - The current caption and hashtags against the brief: mentions, hashtags, disclosure,
-    prohibited claims
+  * `:checks` - The current version against the brief: mentions, hashtags, disclosure, prohibited claims
+    (word for word, and by meaning where a reader is configured), length and frame
   * `:publication_id` - string
+  * `:post_match` - The published post compared with this draft (hashtags, length), where the platform lets
+    the post be read; null until then. Not ok: the publication waits for a reviewer and earns nothing
+    meanwhile
   * `:submitted_at` - DateTime or ISO 8601 string
   * `:decided_at` - DateTime or ISO 8601 string
   * `:created_at` - DateTime or ISO 8601 string
@@ -1102,7 +1120,7 @@ defmodule ClickAmbassador.Models.ContentDraft do
   * `:campaign_name` - string
   """
 
-  defstruct [:id, :participation_id, :campaign_id, :creator_id, :platform, :status, :rounds, :checks, :publication_id, :submitted_at, :decided_at, :created_at, :creator_name, :creator_username, :campaign_name]
+  defstruct [:id, :participation_id, :campaign_id, :creator_id, :platform, :status, :rounds, :checks, :publication_id, :post_match, :submitted_at, :decided_at, :created_at, :creator_name, :creator_username, :campaign_name]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -1114,6 +1132,7 @@ defmodule ClickAmbassador.Models.ContentDraft do
           rounds: [ClickAmbassador.Models.ContentDraftRoundsItem.t()],
           checks: [ClickAmbassador.Models.ContentDraftChecksItem.t()],
           publication_id: String.t() | nil,
+          post_match: ClickAmbassador.Models.ContentDraftPostMatch.t() | nil,
           submitted_at: DateTime.t(),
           decided_at: DateTime.t() | nil,
           created_at: DateTime.t(),
@@ -1137,6 +1156,7 @@ defmodule ClickAmbassador.Models.ContentDraft do
       rounds: ClickAmbassador.Decode.list(map["rounds"], &ClickAmbassador.Models.ContentDraftRoundsItem.from_map/1),
       checks: ClickAmbassador.Decode.list(map["checks"], &ClickAmbassador.Models.ContentDraftChecksItem.from_map/1),
       publication_id: map["publicationId"],
+      post_match: ClickAmbassador.Models.ContentDraftPostMatch.from_map(map["postMatch"]),
       submitted_at: ClickAmbassador.Decode.datetime(map["submittedAt"]),
       decided_at: ClickAmbassador.Decode.datetime(map["decidedAt"]),
       created_at: ClickAmbassador.Decode.datetime(map["createdAt"]),
@@ -1159,6 +1179,9 @@ defmodule ClickAmbassador.Models.ContentDraftRoundsItem do
   * `:hashtags` - list of string
   * `:note` - string
   * `:submitted_at` - DateTime or ISO 8601 string
+  * `:duration_seconds` - Length of the video, as the upload stated it
+  * `:width` - integer
+  * `:height` - integer
   * `:decision` - One of: `approve`, `request_changes`, `reject`.
   * `:feedback` - string
   * `:comments` - list of map
@@ -1166,7 +1189,7 @@ defmodule ClickAmbassador.Models.ContentDraftRoundsItem do
   * `:by` - `deadline`: approved because the review deadline passed One of: `review`, `deadline`.
   """
 
-  defstruct [:version, :url, :caption, :hashtags, :note, :submitted_at, :decision, :feedback, :comments, :decided_at, :by]
+  defstruct [:version, :url, :caption, :hashtags, :note, :submitted_at, :duration_seconds, :width, :height, :decision, :feedback, :comments, :decided_at, :by]
 
   @type t :: %__MODULE__{
           version: integer(),
@@ -1175,6 +1198,9 @@ defmodule ClickAmbassador.Models.ContentDraftRoundsItem do
           hashtags: [String.t()],
           note: String.t() | nil,
           submitted_at: DateTime.t(),
+          duration_seconds: number() | nil,
+          width: integer() | nil,
+          height: integer() | nil,
           decision: String.t() | nil,
           feedback: String.t() | nil,
           comments: [ClickAmbassador.Models.ContentDraftRoundsItemCommentsItem.t()] | nil,
@@ -1194,6 +1220,9 @@ defmodule ClickAmbassador.Models.ContentDraftRoundsItem do
       hashtags: map["hashtags"],
       note: map["note"],
       submitted_at: ClickAmbassador.Decode.datetime(map["submittedAt"]),
+      duration_seconds: map["durationSeconds"],
+      width: map["width"],
+      height: map["height"],
       decision: map["decision"],
       feedback: map["feedback"],
       comments: ClickAmbassador.Decode.list(map["comments"], &ClickAmbassador.Models.ContentDraftRoundsItemCommentsItem.from_map/1),
@@ -1261,6 +1290,38 @@ defmodule ClickAmbassador.Models.ContentDraftChecksItem do
   end
 end
 
+defmodule ClickAmbassador.Models.ContentDraftPostMatch do
+  @moduledoc """
+  `ContentDraftPostMatch` of the API document.
+
+  ## Fields
+
+  * `:checked_at` - DateTime or ISO 8601 string
+  * `:ok` - boolean
+  * `:problems` - list of string
+  """
+
+  defstruct [:checked_at, :ok, :problems]
+
+  @type t :: %__MODULE__{
+          checked_at: DateTime.t(),
+          ok: boolean(),
+          problems: [String.t()]
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      checked_at: ClickAmbassador.Decode.datetime(map["checkedAt"]),
+      ok: map["ok"],
+      problems: map["problems"]
+    }
+  end
+end
+
 defmodule ClickAmbassador.Models.PublicationWithCreator do
   @moduledoc """
   `PublicationWithCreator` of the API document.
@@ -1289,9 +1350,10 @@ defmodule ClickAmbassador.Models.PublicationWithCreator do
   * `:creator_name` - string
   * `:creator_username` - string
   * `:account_handle` - string
+  * `:campaign_name` - In the library listing
   """
 
-  defstruct [:id, :participation_id, :campaign_id, :creator_id, :social_account_id, :platform, :url, :normalized_url, :description, :evidence_url, :status, :review_note, :views, :settled_cents, :submitted_at, :verified_at, :last_synced_at, :sync_error, :creator_name, :creator_username, :account_handle]
+  defstruct [:id, :participation_id, :campaign_id, :creator_id, :social_account_id, :platform, :url, :normalized_url, :description, :evidence_url, :status, :review_note, :views, :settled_cents, :submitted_at, :verified_at, :last_synced_at, :sync_error, :creator_name, :creator_username, :account_handle, :campaign_name]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -1314,7 +1376,8 @@ defmodule ClickAmbassador.Models.PublicationWithCreator do
           sync_error: String.t() | nil,
           creator_name: String.t(),
           creator_username: String.t(),
-          account_handle: String.t() | nil
+          account_handle: String.t() | nil,
+          campaign_name: String.t() | nil
         }
 
   @doc false
@@ -1343,7 +1406,8 @@ defmodule ClickAmbassador.Models.PublicationWithCreator do
       sync_error: map["syncError"],
       creator_name: map["creatorName"],
       creator_username: map["creatorUsername"],
-      account_handle: map["accountHandle"]
+      account_handle: map["accountHandle"],
+      campaign_name: map["campaignName"]
     }
   end
 end
@@ -1970,6 +2034,164 @@ defmodule ClickAmbassador.Models.CampaignBudget do
   end
 end
 
+defmodule ClickAmbassador.Models.Invoices do
+  @moduledoc """
+  `Invoices` of the API document.
+
+  ## Fields
+
+  * `:credit` - map
+  * `:invoices` - list of map
+  """
+
+  defstruct [:credit, :invoices]
+
+  @type t :: %__MODULE__{
+          credit: ClickAmbassador.Models.InvoicesCredit.t(),
+          invoices: [ClickAmbassador.Models.Invoice.t()]
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      credit: ClickAmbassador.Models.InvoicesCredit.from_map(map["credit"]),
+      invoices: ClickAmbassador.Decode.list(map["invoices"], &ClickAmbassador.Models.Invoice.from_map/1)
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.InvoicesCredit do
+  @moduledoc """
+  `InvoicesCredit` of the API document.
+
+  ## Fields
+
+  * `:limit_cents` - Integer cents
+  * `:used_cents` - Integer cents
+  * `:available_cents` - Integer cents
+  * `:overdue` - boolean
+  """
+
+  defstruct [:limit_cents, :used_cents, :available_cents, :overdue]
+
+  @type t :: %__MODULE__{
+          limit_cents: integer(),
+          used_cents: integer(),
+          available_cents: integer(),
+          overdue: boolean()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      limit_cents: map["limitCents"],
+      used_cents: map["usedCents"],
+      available_cents: map["availableCents"],
+      overdue: map["overdue"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.Invoice do
+  @moduledoc """
+  `Invoice` of the API document.
+
+  ## Fields
+
+  * `:id` - string
+  * `:org_id` - string
+  * `:period` - string
+  * `:amount_cents` - integer
+  * `:currency` - string
+  * `:lines` - list of map
+  * `:status` - One of: `open`, `paid`, `void`.
+  * `:provider` - string
+  * `:external_id` - string
+  * `:pay_url` - string
+  * `:due_at` - DateTime or ISO 8601 string
+  * `:paid_at` - DateTime or ISO 8601 string
+  * `:created_at` - DateTime or ISO 8601 string
+  """
+
+  defstruct [:id, :org_id, :period, :amount_cents, :currency, :lines, :status, :provider, :external_id, :pay_url, :due_at, :paid_at, :created_at]
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          org_id: String.t(),
+          period: String.t(),
+          amount_cents: integer(),
+          currency: String.t(),
+          lines: [ClickAmbassador.Models.InvoiceLinesItem.t()],
+          status: String.t(),
+          provider: String.t(),
+          external_id: String.t() | nil,
+          pay_url: String.t() | nil,
+          due_at: DateTime.t(),
+          paid_at: DateTime.t() | nil,
+          created_at: DateTime.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      id: map["id"],
+      org_id: map["orgId"],
+      period: map["period"],
+      amount_cents: map["amountCents"],
+      currency: map["currency"],
+      lines: ClickAmbassador.Decode.list(map["lines"], &ClickAmbassador.Models.InvoiceLinesItem.from_map/1),
+      status: map["status"],
+      provider: map["provider"],
+      external_id: map["externalId"],
+      pay_url: map["payUrl"],
+      due_at: ClickAmbassador.Decode.datetime(map["dueAt"]),
+      paid_at: ClickAmbassador.Decode.datetime(map["paidAt"]),
+      created_at: ClickAmbassador.Decode.datetime(map["createdAt"])
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.InvoiceLinesItem do
+  @moduledoc """
+  `InvoiceLinesItem` of the API document.
+
+  ## Fields
+
+  * `:campaign_id` - string
+  * `:name` - string
+  * `:cents` - Negative when reversed earnings are credited back
+  """
+
+  defstruct [:campaign_id, :name, :cents]
+
+  @type t :: %__MODULE__{
+          campaign_id: String.t(),
+          name: String.t(),
+          cents: integer()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      campaign_id: map["campaignId"],
+      name: map["name"],
+      cents: map["cents"]
+    }
+  end
+end
+
 defmodule ClickAmbassador.Models.Dispute do
   @moduledoc """
   `Dispute` of the API document.
@@ -2358,13 +2580,15 @@ defmodule ClickAmbassador.Models.CreatorSearchResult do
   * `:languages` - list of string
   * `:categories` - list of string
   * `:creator_types` - list of string
+  * `:audience` - Who watches, as the creator states it from their own platform analytics. Self-reported:
+    Click Ambassador has not checked it
   * `:social_accounts` - list of map
   * `:verified_views` - integer
   * `:pipeline_status` - One of: `prospect`, `contacted`, `interested`, `invitation_sent`, `registered`,
     `application_received`, `approved`, `active`, `inactive`.
   """
 
-  defstruct [:creator_id, :username, :display_name, :avatar_url, :country, :languages, :categories, :creator_types, :social_accounts, :verified_views, :pipeline_status]
+  defstruct [:creator_id, :username, :display_name, :avatar_url, :country, :languages, :categories, :creator_types, :audience, :social_accounts, :verified_views, :pipeline_status]
 
   @type t :: %__MODULE__{
           creator_id: String.t(),
@@ -2375,6 +2599,7 @@ defmodule ClickAmbassador.Models.CreatorSearchResult do
           languages: [String.t()],
           categories: [String.t()],
           creator_types: [String.t()],
+          audience: ClickAmbassador.Models.CreatorSearchResultAudience.t() | nil,
           social_accounts: [ClickAmbassador.Models.SocialAccount.t()],
           verified_views: integer(),
           pipeline_status: String.t() | nil
@@ -2394,9 +2619,42 @@ defmodule ClickAmbassador.Models.CreatorSearchResult do
       languages: map["languages"],
       categories: map["categories"],
       creator_types: map["creatorTypes"],
+      audience: ClickAmbassador.Models.CreatorSearchResultAudience.from_map(map["audience"]),
       social_accounts: ClickAmbassador.Decode.list(map["socialAccounts"], &ClickAmbassador.Models.SocialAccount.from_map/1),
       verified_views: map["verifiedViews"],
       pipeline_status: map["pipelineStatus"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CreatorSearchResultAudience do
+  @moduledoc """
+  `CreatorSearchResultAudience` of the API document.
+
+  ## Fields
+
+  * `:countries` - Percent of the audience per country, five at most
+  * `:age_group` - The largest age group One of: `13-17`, `18-24`, `25-34`, `35-44`, `45+`.
+  * `:female_percent` - integer
+  """
+
+  defstruct [:countries, :age_group, :female_percent]
+
+  @type t :: %__MODULE__{
+          countries: %{optional(String.t()) => integer()} | nil,
+          age_group: String.t() | nil,
+          female_percent: integer() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      countries: map["countries"],
+      age_group: map["ageGroup"],
+      female_percent: map["femalePercent"]
     }
   end
 end
@@ -3325,17 +3583,23 @@ defmodule ClickAmbassador.Models.WebhookWithSecret do
   * `:org_id` - string
   * `:url` - string
   * `:events` - list of string
+  * `:failures` - Failed attempts in a row; 25 pause the address
+  * `:disabled_at` - DateTime or ISO 8601 string
+  * `:disabled_reason` - string
   * `:created_at` - DateTime or ISO 8601 string
   * `:secret` - Signs every delivery. Shown only here
   """
 
-  defstruct [:id, :org_id, :url, :events, :created_at, :secret]
+  defstruct [:id, :org_id, :url, :events, :failures, :disabled_at, :disabled_reason, :created_at, :secret]
 
   @type t :: %__MODULE__{
           id: String.t(),
           org_id: String.t(),
           url: String.t(),
           events: [String.t()],
+          failures: integer(),
+          disabled_at: DateTime.t() | nil,
+          disabled_reason: String.t() | nil,
           created_at: DateTime.t(),
           secret: String.t()
         }
@@ -3350,8 +3614,137 @@ defmodule ClickAmbassador.Models.WebhookWithSecret do
       org_id: map["orgId"],
       url: map["url"],
       events: map["events"],
+      failures: map["failures"],
+      disabled_at: ClickAmbassador.Decode.datetime(map["disabledAt"]),
+      disabled_reason: map["disabledReason"],
       created_at: ClickAmbassador.Decode.datetime(map["createdAt"]),
       secret: map["secret"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.WebhookDelivery do
+  @moduledoc """
+  `WebhookDelivery` of the API document.
+
+  ## Fields
+
+  * `:id` - string
+  * `:endpoint_id` - string
+  * `:event_id` - string
+  * `:event_type` - string
+  * `:attempts` - integer
+  * `:status` - integer
+  * `:error` - string
+  * `:delivered_at` - DateTime or ISO 8601 string
+  * `:created_at` - DateTime or ISO 8601 string
+  """
+
+  defstruct [:id, :endpoint_id, :event_id, :event_type, :attempts, :status, :error, :delivered_at, :created_at]
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          endpoint_id: String.t(),
+          event_id: String.t(),
+          event_type: String.t(),
+          attempts: integer(),
+          status: integer() | nil,
+          error: String.t() | nil,
+          delivered_at: DateTime.t() | nil,
+          created_at: DateTime.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      id: map["id"],
+      endpoint_id: map["endpointId"],
+      event_id: map["eventId"],
+      event_type: map["eventType"],
+      attempts: map["attempts"],
+      status: map["status"],
+      error: map["error"],
+      delivered_at: ClickAmbassador.Decode.datetime(map["deliveredAt"]),
+      created_at: ClickAmbassador.Decode.datetime(map["createdAt"])
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.TestCreator do
+  @moduledoc """
+  `TestCreator` of the API document.
+
+  ## Fields
+
+  * `:id` - string
+  * `:username` - string
+  * `:display_name` - string
+  * `:country` - string
+  * `:created_at` - DateTime or ISO 8601 string
+  * `:accounts` - list of map
+  """
+
+  defstruct [:id, :username, :display_name, :country, :created_at, :accounts]
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          username: String.t(),
+          display_name: String.t(),
+          country: String.t() | nil,
+          created_at: DateTime.t(),
+          accounts: [ClickAmbassador.Models.TestCreatorAccountsItem.t()]
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      id: map["id"],
+      username: map["username"],
+      display_name: map["displayName"],
+      country: map["country"],
+      created_at: ClickAmbassador.Decode.datetime(map["createdAt"]),
+      accounts: ClickAmbassador.Decode.list(map["accounts"], &ClickAmbassador.Models.TestCreatorAccountsItem.from_map/1)
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.TestCreatorAccountsItem do
+  @moduledoc """
+  `TestCreatorAccountsItem` of the API document.
+
+  ## Fields
+
+  * `:id` - The socialAccountId of this creator on the platform
+  * `:platform` - One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+  * `:handle` - string
+  * `:followers` - integer
+  """
+
+  defstruct [:id, :platform, :handle, :followers]
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          platform: String.t(),
+          handle: String.t(),
+          followers: integer() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      id: map["id"],
+      platform: map["platform"],
+      handle: map["handle"],
+      followers: map["followers"]
     }
   end
 end
@@ -4488,6 +4881,8 @@ defmodule ClickAmbassador.Models.Organization do
   * `:country` - string
   * `:contact_email` - string
   * `:platform_fee_bps` - integer
+  * `:credit_limit_cents` - integer
+  * `:sandbox` - boolean
   * `:verified_at` - DateTime or ISO 8601 string
   * `:suspended_at` - DateTime or ISO 8601 string
   * `:created_at` - DateTime or ISO 8601 string
@@ -4495,7 +4890,7 @@ defmodule ClickAmbassador.Models.Organization do
   * `:rating` - From public reviews by creators; null without any
   """
 
-  defstruct [:id, :kind, :name, :slug, :website, :industry, :description, :logo_url, :cover_url, :tagline, :accent_color, :social_links, :featured_campaign_id, :country, :contact_email, :platform_fee_bps, :verified_at, :suspended_at, :created_at, :role, :rating]
+  defstruct [:id, :kind, :name, :slug, :website, :industry, :description, :logo_url, :cover_url, :tagline, :accent_color, :social_links, :featured_campaign_id, :country, :contact_email, :platform_fee_bps, :credit_limit_cents, :sandbox, :verified_at, :suspended_at, :created_at, :role, :rating]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -4514,6 +4909,8 @@ defmodule ClickAmbassador.Models.Organization do
           country: String.t() | nil,
           contact_email: String.t() | nil,
           platform_fee_bps: integer() | nil,
+          credit_limit_cents: integer(),
+          sandbox: boolean(),
           verified_at: DateTime.t() | nil,
           suspended_at: DateTime.t() | nil,
           created_at: DateTime.t(),
@@ -4543,6 +4940,8 @@ defmodule ClickAmbassador.Models.Organization do
       country: map["country"],
       contact_email: map["contactEmail"],
       platform_fee_bps: map["platformFeeBps"],
+      credit_limit_cents: map["creditLimitCents"],
+      sandbox: map["sandbox"],
       verified_at: ClickAmbassador.Decode.datetime(map["verifiedAt"]),
       suspended_at: ClickAmbassador.Decode.datetime(map["suspendedAt"]),
       created_at: ClickAmbassador.Decode.datetime(map["createdAt"]),
@@ -4747,6 +5146,8 @@ defmodule ClickAmbassador.Models.CreatorProfile do
   * `:preferred_platforms` - list of string
   * `:creator_types` - list of string
   * `:audience_notes` - string
+  * `:audience` - Who watches, as the creator states it from their own platform analytics. Self-reported:
+    Click Ambassador has not checked it
   * `:availability` - One of: `open`, `limited`, `unavailable`.
   * `:links` - list of map
   * `:sections` - map
@@ -4759,7 +5160,7 @@ defmodule ClickAmbassador.Models.CreatorProfile do
   * `:social_accounts` - list of map
   """
 
-  defstruct [:id, :username, :display_name, :bio, :avatar_url, :cover_url, :headline, :location, :country, :languages, :categories, :preferred_platforms, :creator_types, :audience_notes, :availability, :links, :sections, :featured_account_ids, :listed_publicly, :payouts_enabled, :suspended_at, :created_at, :social_accounts]
+  defstruct [:id, :username, :display_name, :bio, :avatar_url, :cover_url, :headline, :location, :country, :languages, :categories, :preferred_platforms, :creator_types, :audience_notes, :audience, :availability, :links, :sections, :featured_account_ids, :listed_publicly, :payouts_enabled, :suspended_at, :created_at, :social_accounts]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -4776,6 +5177,7 @@ defmodule ClickAmbassador.Models.CreatorProfile do
           preferred_platforms: [String.t()],
           creator_types: [String.t()],
           audience_notes: String.t() | nil,
+          audience: ClickAmbassador.Models.CreatorProfileAudience.t() | nil,
           availability: String.t(),
           links: [ClickAmbassador.Models.CreatorProfileLinksItem.t()],
           sections: ClickAmbassador.Models.CreatorProfileSections.t(),
@@ -4807,6 +5209,7 @@ defmodule ClickAmbassador.Models.CreatorProfile do
       preferred_platforms: map["preferredPlatforms"],
       creator_types: map["creatorTypes"],
       audience_notes: map["audienceNotes"],
+      audience: ClickAmbassador.Models.CreatorProfileAudience.from_map(map["audience"]),
       availability: map["availability"],
       links: ClickAmbassador.Decode.list(map["links"], &ClickAmbassador.Models.CreatorProfileLinksItem.from_map/1),
       sections: ClickAmbassador.Models.CreatorProfileSections.from_map(map["sections"]),
@@ -4816,6 +5219,38 @@ defmodule ClickAmbassador.Models.CreatorProfile do
       suspended_at: ClickAmbassador.Decode.datetime(map["suspendedAt"]),
       created_at: ClickAmbassador.Decode.datetime(map["createdAt"]),
       social_accounts: ClickAmbassador.Decode.list(map["socialAccounts"], &ClickAmbassador.Models.CreatorSocialAccount.from_map/1)
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CreatorProfileAudience do
+  @moduledoc """
+  `CreatorProfileAudience` of the API document.
+
+  ## Fields
+
+  * `:countries` - Percent of the audience per country, five at most
+  * `:age_group` - The largest age group One of: `13-17`, `18-24`, `25-34`, `35-44`, `45+`.
+  * `:female_percent` - integer
+  """
+
+  defstruct [:countries, :age_group, :female_percent]
+
+  @type t :: %__MODULE__{
+          countries: %{optional(String.t()) => integer()} | nil,
+          age_group: String.t() | nil,
+          female_percent: integer() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      countries: map["countries"],
+      age_group: map["ageGroup"],
+      female_percent: map["femalePercent"]
     }
   end
 end
@@ -6115,6 +6550,10 @@ defmodule ClickAmbassador.Models.CreatorCampaignOfferBrief do
   * `:prohibited_claims` - Things creators must not say
   * `:angles` - Content angles creators can pick from, like "before and after" or "day in the life"
   * `:length_guidance` - How long a clip should be, like 15 to 45 seconds
+  * `:min_seconds` - Shortest clip accepted, in seconds; drafts are checked against it
+  * `:max_seconds` - Longest clip accepted, in seconds; drafts are checked against it
+  * `:aspect_ratio` - The frame a clip must have; drafts are checked against it One of: `9:16`, `16:9`,
+    `1:1`, `4:5`.
   * `:editing_requirements` - Captions, format, watermark and similar rules
   * `:platform_notes` - A note per platform, keyed by platform name
   * `:disclosure` - The ad disclosure creators must use, like #ad
@@ -6122,7 +6561,7 @@ defmodule ClickAmbassador.Models.CreatorCampaignOfferBrief do
   * `:example_urls` - Links to content that shows the style wanted
   """
 
-  defstruct [:objective, :messaging, :required_mentions, :hashtags, :prohibited_claims, :angles, :length_guidance, :editing_requirements, :platform_notes, :disclosure, :publication_instructions, :example_urls]
+  defstruct [:objective, :messaging, :required_mentions, :hashtags, :prohibited_claims, :angles, :length_guidance, :min_seconds, :max_seconds, :aspect_ratio, :editing_requirements, :platform_notes, :disclosure, :publication_instructions, :example_urls]
 
   @type t :: %__MODULE__{
           objective: String.t(),
@@ -6132,6 +6571,9 @@ defmodule ClickAmbassador.Models.CreatorCampaignOfferBrief do
           prohibited_claims: [String.t()],
           angles: [String.t()],
           length_guidance: String.t() | nil,
+          min_seconds: integer() | nil,
+          max_seconds: integer() | nil,
+          aspect_ratio: String.t() | nil,
           editing_requirements: String.t() | nil,
           platform_notes: %{optional(String.t()) => String.t()},
           disclosure: String.t() | nil,
@@ -6152,6 +6594,9 @@ defmodule ClickAmbassador.Models.CreatorCampaignOfferBrief do
       prohibited_claims: map["prohibitedClaims"],
       angles: map["angles"],
       length_guidance: map["lengthGuidance"],
+      min_seconds: map["minSeconds"],
+      max_seconds: map["maxSeconds"],
+      aspect_ratio: map["aspectRatio"],
       editing_requirements: map["editingRequirements"],
       platform_notes: map["platformNotes"],
       disclosure: map["disclosure"],
@@ -6493,6 +6938,10 @@ defmodule ClickAmbassador.Models.CreatorInvitationPreviewCampaignBrief do
   * `:prohibited_claims` - Things creators must not say
   * `:angles` - Content angles creators can pick from, like "before and after" or "day in the life"
   * `:length_guidance` - How long a clip should be, like 15 to 45 seconds
+  * `:min_seconds` - Shortest clip accepted, in seconds; drafts are checked against it
+  * `:max_seconds` - Longest clip accepted, in seconds; drafts are checked against it
+  * `:aspect_ratio` - The frame a clip must have; drafts are checked against it One of: `9:16`, `16:9`,
+    `1:1`, `4:5`.
   * `:editing_requirements` - Captions, format, watermark and similar rules
   * `:platform_notes` - A note per platform, keyed by platform name
   * `:disclosure` - The ad disclosure creators must use, like #ad
@@ -6500,7 +6949,7 @@ defmodule ClickAmbassador.Models.CreatorInvitationPreviewCampaignBrief do
   * `:example_urls` - Links to content that shows the style wanted
   """
 
-  defstruct [:objective, :messaging, :required_mentions, :hashtags, :prohibited_claims, :angles, :length_guidance, :editing_requirements, :platform_notes, :disclosure, :publication_instructions, :example_urls]
+  defstruct [:objective, :messaging, :required_mentions, :hashtags, :prohibited_claims, :angles, :length_guidance, :min_seconds, :max_seconds, :aspect_ratio, :editing_requirements, :platform_notes, :disclosure, :publication_instructions, :example_urls]
 
   @type t :: %__MODULE__{
           objective: String.t(),
@@ -6510,6 +6959,9 @@ defmodule ClickAmbassador.Models.CreatorInvitationPreviewCampaignBrief do
           prohibited_claims: [String.t()],
           angles: [String.t()],
           length_guidance: String.t() | nil,
+          min_seconds: integer() | nil,
+          max_seconds: integer() | nil,
+          aspect_ratio: String.t() | nil,
           editing_requirements: String.t() | nil,
           platform_notes: %{optional(String.t()) => String.t()},
           disclosure: String.t() | nil,
@@ -6530,6 +6982,9 @@ defmodule ClickAmbassador.Models.CreatorInvitationPreviewCampaignBrief do
       prohibited_claims: map["prohibitedClaims"],
       angles: map["angles"],
       length_guidance: map["lengthGuidance"],
+      min_seconds: map["minSeconds"],
+      max_seconds: map["maxSeconds"],
+      aspect_ratio: map["aspectRatio"],
       editing_requirements: map["editingRequirements"],
       platform_notes: map["platformNotes"],
       disclosure: map["disclosure"],
@@ -6821,9 +7276,11 @@ defmodule ClickAmbassador.Models.CreatorDraft do
   * `:platform` - One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
   * `:status` - One of: `pending`, `changes_requested`, `approved`, `rejected`.
   * `:rounds` - Every version sent with the answer it got, oldest first; the last is the current one
-  * `:checks` - The current caption and hashtags against the brief; fix what is not ok before the reviewer
-    has to ask
+  * `:checks` - The current version against the brief; fix what is not ok before the reviewer has to ask
   * `:publication_id` - string
+  * `:post_match` - The published post compared with this draft (hashtags, length), where the platform lets
+    the post be read; null until then. Not ok: the publication waits for a reviewer and earns nothing
+    meanwhile
   * `:submitted_at` - DateTime or ISO 8601 string
   * `:decided_at` - DateTime or ISO 8601 string
   * `:created_at` - DateTime or ISO 8601 string
@@ -6832,7 +7289,7 @@ defmodule ClickAmbassador.Models.CreatorDraft do
   * `:campaign_name` - string
   """
 
-  defstruct [:id, :participation_id, :campaign_id, :creator_id, :platform, :status, :rounds, :checks, :publication_id, :submitted_at, :decided_at, :created_at, :creator_name, :creator_username, :campaign_name]
+  defstruct [:id, :participation_id, :campaign_id, :creator_id, :platform, :status, :rounds, :checks, :publication_id, :post_match, :submitted_at, :decided_at, :created_at, :creator_name, :creator_username, :campaign_name]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -6844,6 +7301,7 @@ defmodule ClickAmbassador.Models.CreatorDraft do
           rounds: [ClickAmbassador.Models.CreatorDraftRoundsItem.t()],
           checks: [ClickAmbassador.Models.CreatorDraftChecksItem.t()],
           publication_id: String.t() | nil,
+          post_match: ClickAmbassador.Models.CreatorDraftPostMatch.t() | nil,
           submitted_at: DateTime.t(),
           decided_at: DateTime.t() | nil,
           created_at: DateTime.t(),
@@ -6867,6 +7325,7 @@ defmodule ClickAmbassador.Models.CreatorDraft do
       rounds: ClickAmbassador.Decode.list(map["rounds"], &ClickAmbassador.Models.CreatorDraftRoundsItem.from_map/1),
       checks: ClickAmbassador.Decode.list(map["checks"], &ClickAmbassador.Models.CreatorDraftChecksItem.from_map/1),
       publication_id: map["publicationId"],
+      post_match: ClickAmbassador.Models.CreatorDraftPostMatch.from_map(map["postMatch"]),
       submitted_at: ClickAmbassador.Decode.datetime(map["submittedAt"]),
       decided_at: ClickAmbassador.Decode.datetime(map["decidedAt"]),
       created_at: ClickAmbassador.Decode.datetime(map["createdAt"]),
@@ -6889,6 +7348,9 @@ defmodule ClickAmbassador.Models.CreatorDraftRoundsItem do
   * `:hashtags` - list of string
   * `:note` - string
   * `:submitted_at` - DateTime or ISO 8601 string
+  * `:duration_seconds` - Length of the video, as the upload stated it
+  * `:width` - integer
+  * `:height` - integer
   * `:decision` - One of: `approve`, `request_changes`, `reject`.
   * `:feedback` - The reviewer's note
   * `:comments` - list of map
@@ -6896,7 +7358,7 @@ defmodule ClickAmbassador.Models.CreatorDraftRoundsItem do
   * `:by` - `deadline`: approved because the business did not answer in time One of: `review`, `deadline`.
   """
 
-  defstruct [:version, :url, :caption, :hashtags, :note, :submitted_at, :decision, :feedback, :comments, :decided_at, :by]
+  defstruct [:version, :url, :caption, :hashtags, :note, :submitted_at, :duration_seconds, :width, :height, :decision, :feedback, :comments, :decided_at, :by]
 
   @type t :: %__MODULE__{
           version: integer(),
@@ -6905,6 +7367,9 @@ defmodule ClickAmbassador.Models.CreatorDraftRoundsItem do
           hashtags: [String.t()],
           note: String.t() | nil,
           submitted_at: DateTime.t(),
+          duration_seconds: number() | nil,
+          width: integer() | nil,
+          height: integer() | nil,
           decision: String.t() | nil,
           feedback: String.t() | nil,
           comments: [ClickAmbassador.Models.CreatorDraftRoundsItemCommentsItem.t()] | nil,
@@ -6924,6 +7389,9 @@ defmodule ClickAmbassador.Models.CreatorDraftRoundsItem do
       hashtags: map["hashtags"],
       note: map["note"],
       submitted_at: ClickAmbassador.Decode.datetime(map["submittedAt"]),
+      duration_seconds: map["durationSeconds"],
+      width: map["width"],
+      height: map["height"],
       decision: map["decision"],
       feedback: map["feedback"],
       comments: ClickAmbassador.Decode.list(map["comments"], &ClickAmbassador.Models.CreatorDraftRoundsItemCommentsItem.from_map/1),
@@ -6987,6 +7455,38 @@ defmodule ClickAmbassador.Models.CreatorDraftChecksItem do
     %__MODULE__{
       rule: map["rule"],
       ok: map["ok"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CreatorDraftPostMatch do
+  @moduledoc """
+  `CreatorDraftPostMatch` of the API document.
+
+  ## Fields
+
+  * `:checked_at` - DateTime or ISO 8601 string
+  * `:ok` - boolean
+  * `:problems` - list of string
+  """
+
+  defstruct [:checked_at, :ok, :problems]
+
+  @type t :: %__MODULE__{
+          checked_at: DateTime.t(),
+          ok: boolean(),
+          problems: [String.t()]
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      checked_at: ClickAmbassador.Decode.datetime(map["checkedAt"]),
+      ok: map["ok"],
+      problems: map["problems"]
     }
   end
 end
@@ -8762,6 +9262,10 @@ defmodule ClickAmbassador.Models.PublicCampaignBrief do
   * `:prohibited_claims` - Things creators must not say
   * `:angles` - Content angles creators can pick from, like "before and after" or "day in the life"
   * `:length_guidance` - How long a clip should be, like 15 to 45 seconds
+  * `:min_seconds` - Shortest clip accepted, in seconds; drafts are checked against it
+  * `:max_seconds` - Longest clip accepted, in seconds; drafts are checked against it
+  * `:aspect_ratio` - The frame a clip must have; drafts are checked against it One of: `9:16`, `16:9`,
+    `1:1`, `4:5`.
   * `:editing_requirements` - Captions, format, watermark and similar rules
   * `:platform_notes` - A note per platform, keyed by platform name
   * `:disclosure` - The ad disclosure creators must use, like #ad
@@ -8769,7 +9273,7 @@ defmodule ClickAmbassador.Models.PublicCampaignBrief do
   * `:example_urls` - Links to content that shows the style wanted
   """
 
-  defstruct [:objective, :messaging, :required_mentions, :hashtags, :prohibited_claims, :angles, :length_guidance, :editing_requirements, :platform_notes, :disclosure, :publication_instructions, :example_urls]
+  defstruct [:objective, :messaging, :required_mentions, :hashtags, :prohibited_claims, :angles, :length_guidance, :min_seconds, :max_seconds, :aspect_ratio, :editing_requirements, :platform_notes, :disclosure, :publication_instructions, :example_urls]
 
   @type t :: %__MODULE__{
           objective: String.t(),
@@ -8779,6 +9283,9 @@ defmodule ClickAmbassador.Models.PublicCampaignBrief do
           prohibited_claims: [String.t()],
           angles: [String.t()],
           length_guidance: String.t() | nil,
+          min_seconds: integer() | nil,
+          max_seconds: integer() | nil,
+          aspect_ratio: String.t() | nil,
           editing_requirements: String.t() | nil,
           platform_notes: %{optional(String.t()) => String.t()},
           disclosure: String.t() | nil,
@@ -8799,6 +9306,9 @@ defmodule ClickAmbassador.Models.PublicCampaignBrief do
       prohibited_claims: map["prohibitedClaims"],
       angles: map["angles"],
       length_guidance: map["lengthGuidance"],
+      min_seconds: map["minSeconds"],
+      max_seconds: map["maxSeconds"],
+      aspect_ratio: map["aspectRatio"],
       editing_requirements: map["editingRequirements"],
       platform_notes: map["platformNotes"],
       disclosure: map["disclosure"],
@@ -9310,13 +9820,15 @@ defmodule ClickAmbassador.Models.PublicCreator do
   * `:rating` - map
   * `:sections` - The sections the creator shows, in their order; a hidden section's data is empty
   * `:audience_notes` - string
+  * `:audience` - Who watches, as the creator states it from their own platform analytics. Self-reported:
+    Click Ambassador has not checked it
   * `:links` - list of map
   * `:portfolio` - list of map
   * `:packages` - list of map
   * `:reviews` - list of map
   """
 
-  defstruct [:id, :username, :display_name, :bio, :avatar_url, :country, :languages, :categories, :creator_types, :social_accounts, :track_record, :cover_url, :headline, :location, :availability, :level, :rating, :sections, :audience_notes, :links, :portfolio, :packages, :reviews]
+  defstruct [:id, :username, :display_name, :bio, :avatar_url, :country, :languages, :categories, :creator_types, :social_accounts, :track_record, :cover_url, :headline, :location, :availability, :level, :rating, :sections, :audience_notes, :audience, :links, :portfolio, :packages, :reviews]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -9338,6 +9850,7 @@ defmodule ClickAmbassador.Models.PublicCreator do
           rating: ClickAmbassador.Models.CreatorRating.t() | nil,
           sections: [String.t()],
           audience_notes: String.t() | nil,
+          audience: ClickAmbassador.Models.PublicCreatorAudience.t() | nil,
           links: [ClickAmbassador.Models.PublicCreatorLinksItem.t()],
           portfolio: [ClickAmbassador.Models.PublicCreatorPortfolioItem.t()],
           packages: [ClickAmbassador.Models.PublicPackageSummary.t()],
@@ -9369,6 +9882,7 @@ defmodule ClickAmbassador.Models.PublicCreator do
       rating: ClickAmbassador.Models.CreatorRating.from_map(map["rating"]),
       sections: map["sections"],
       audience_notes: map["audienceNotes"],
+      audience: ClickAmbassador.Models.PublicCreatorAudience.from_map(map["audience"]),
       links: ClickAmbassador.Decode.list(map["links"], &ClickAmbassador.Models.PublicCreatorLinksItem.from_map/1),
       portfolio: ClickAmbassador.Decode.list(map["portfolio"], &ClickAmbassador.Models.PublicCreatorPortfolioItem.from_map/1),
       packages: ClickAmbassador.Decode.list(map["packages"], &ClickAmbassador.Models.PublicPackageSummary.from_map/1),
@@ -9452,6 +9966,38 @@ defmodule ClickAmbassador.Models.PublicCreatorTrackRecord do
       verified_publications: map["verifiedPublications"],
       verified_views: map["verifiedViews"],
       approval_rate: map["approvalRate"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.PublicCreatorAudience do
+  @moduledoc """
+  `PublicCreatorAudience` of the API document.
+
+  ## Fields
+
+  * `:countries` - Percent of the audience per country, five at most
+  * `:age_group` - The largest age group One of: `13-17`, `18-24`, `25-34`, `35-44`, `45+`.
+  * `:female_percent` - integer
+  """
+
+  defstruct [:countries, :age_group, :female_percent]
+
+  @type t :: %__MODULE__{
+          countries: %{optional(String.t()) => integer()} | nil,
+          age_group: String.t() | nil,
+          female_percent: integer() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      countries: map["countries"],
+      age_group: map["ageGroup"],
+      female_percent: map["femalePercent"]
     }
   end
 end
@@ -10126,6 +10672,64 @@ defmodule ClickAmbassador.Models.InvitationsCreateResponse do
   end
 end
 
+defmodule ClickAmbassador.Models.DraftsBulkReviewData do
+  @moduledoc """
+  `DraftsBulkReviewData` of the API document.
+
+  ## Fields
+
+  * `:results` - list of map
+  """
+
+  defstruct [:results]
+
+  @type t :: %__MODULE__{
+          results: [ClickAmbassador.Models.DraftsBulkReviewDataResultsItem.t()]
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      results: ClickAmbassador.Decode.list(map["results"], &ClickAmbassador.Models.DraftsBulkReviewDataResultsItem.from_map/1)
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.DraftsBulkReviewDataResultsItem do
+  @moduledoc """
+  `DraftsBulkReviewDataResultsItem` of the API document.
+
+  ## Fields
+
+  * `:id` - string
+  * `:ok` - boolean
+  * `:error` - string
+  """
+
+  defstruct [:id, :ok, :error]
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          ok: boolean(),
+          error: String.t() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      id: map["id"],
+      ok: map["ok"],
+      error: map["error"]
+    }
+  end
+end
+
 defmodule ClickAmbassador.Models.PublicationsMetricsRecordData do
   @moduledoc """
   `PublicationsMetricsRecordData` of the API document.
@@ -10204,9 +10808,15 @@ defmodule ClickAmbassador.Models.ConversionsListResponseTotals do
   * `:commission_cents` - Integer cents
   * `:cost_per_acquisition_cents` - Integer cents
   * `:revenue_per_ambassador_cents` - Integer cents
+  * `:signups` - Conversions that are a lead or a sign-up
+  * `:purchases` - Conversions that are a first payment; renewals are not counted
+  * `:cost_per_signup_cents` - All commissions of the campaign divided by its sign-ups; null without one
+    Integer cents
+  * `:cost_per_customer_cents` - All commissions of the campaign divided by its purchases; null without one
+    Integer cents
   """
 
-  defstruct [:clicks, :unique_clicks, :conversions, :approved_conversions, :rejected_conversions, :refunded_conversions, :conversion_rate, :revenue_cents, :commission_cents, :cost_per_acquisition_cents, :revenue_per_ambassador_cents]
+  defstruct [:clicks, :unique_clicks, :conversions, :approved_conversions, :rejected_conversions, :refunded_conversions, :conversion_rate, :revenue_cents, :commission_cents, :cost_per_acquisition_cents, :revenue_per_ambassador_cents, :signups, :purchases, :cost_per_signup_cents, :cost_per_customer_cents]
 
   @type t :: %__MODULE__{
           clicks: integer(),
@@ -10219,7 +10829,11 @@ defmodule ClickAmbassador.Models.ConversionsListResponseTotals do
           revenue_cents: integer(),
           commission_cents: integer(),
           cost_per_acquisition_cents: integer() | nil,
-          revenue_per_ambassador_cents: integer() | nil
+          revenue_per_ambassador_cents: integer() | nil,
+          signups: integer(),
+          purchases: integer(),
+          cost_per_signup_cents: integer() | nil,
+          cost_per_customer_cents: integer() | nil
         }
 
   @doc false
@@ -10238,7 +10852,11 @@ defmodule ClickAmbassador.Models.ConversionsListResponseTotals do
       revenue_cents: map["revenueCents"],
       commission_cents: map["commissionCents"],
       cost_per_acquisition_cents: map["costPerAcquisitionCents"],
-      revenue_per_ambassador_cents: map["revenuePerAmbassadorCents"]
+      revenue_per_ambassador_cents: map["revenuePerAmbassadorCents"],
+      signups: map["signups"],
+      purchases: map["purchases"],
+      cost_per_signup_cents: map["costPerSignupCents"],
+      cost_per_customer_cents: map["costPerCustomerCents"]
     }
   end
 end
@@ -10759,16 +11377,22 @@ defmodule ClickAmbassador.Models.WebhooksListItem do
   * `:org_id` - string
   * `:url` - string
   * `:events` - list of string
+  * `:failures` - Failed attempts in a row; 25 pause the address
+  * `:disabled_at` - DateTime or ISO 8601 string
+  * `:disabled_reason` - string
   * `:created_at` - DateTime or ISO 8601 string
   """
 
-  defstruct [:id, :org_id, :url, :events, :created_at]
+  defstruct [:id, :org_id, :url, :events, :failures, :disabled_at, :disabled_reason, :created_at]
 
   @type t :: %__MODULE__{
           id: String.t(),
           org_id: String.t(),
           url: String.t(),
           events: [String.t()],
+          failures: integer(),
+          disabled_at: DateTime.t() | nil,
+          disabled_reason: String.t() | nil,
           created_at: DateTime.t()
         }
 
@@ -10782,6 +11406,56 @@ defmodule ClickAmbassador.Models.WebhooksListItem do
       org_id: map["orgId"],
       url: map["url"],
       events: map["events"],
+      failures: map["failures"],
+      disabled_at: ClickAmbassador.Decode.datetime(map["disabledAt"]),
+      disabled_reason: map["disabledReason"],
+      created_at: ClickAmbassador.Decode.datetime(map["createdAt"])
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.WebhooksUpdateData do
+  @moduledoc """
+  `WebhooksUpdateData` of the API document.
+
+  ## Fields
+
+  * `:id` - string
+  * `:org_id` - string
+  * `:url` - string
+  * `:events` - list of string
+  * `:failures` - Failed attempts in a row; 25 pause the address
+  * `:disabled_at` - DateTime or ISO 8601 string
+  * `:disabled_reason` - string
+  * `:created_at` - DateTime or ISO 8601 string
+  """
+
+  defstruct [:id, :org_id, :url, :events, :failures, :disabled_at, :disabled_reason, :created_at]
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          org_id: String.t(),
+          url: String.t(),
+          events: [String.t()],
+          failures: integer(),
+          disabled_at: DateTime.t() | nil,
+          disabled_reason: String.t() | nil,
+          created_at: DateTime.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      id: map["id"],
+      org_id: map["orgId"],
+      url: map["url"],
+      events: map["events"],
+      failures: map["failures"],
+      disabled_at: ClickAmbassador.Decode.datetime(map["disabledAt"]),
+      disabled_reason: map["disabledReason"],
       created_at: ClickAmbassador.Decode.datetime(map["createdAt"])
     }
   end
@@ -10809,6 +11483,38 @@ defmodule ClickAmbassador.Models.WebhooksDeleteData do
   def from_map(%{} = map) do
     %__MODULE__{
       deleted: map["deleted"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.WebhooksTestData do
+  @moduledoc """
+  `WebhooksTestData` of the API document.
+
+  ## Fields
+
+  * `:ok` - boolean
+  * `:status` - integer
+  * `:error` - string
+  """
+
+  defstruct [:ok, :status, :error]
+
+  @type t :: %__MODULE__{
+          ok: boolean(),
+          status: integer() | nil,
+          error: String.t() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      ok: map["ok"],
+      status: map["status"],
+      error: map["error"]
     }
   end
 end

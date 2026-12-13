@@ -271,6 +271,12 @@ defmodule ClickAmbassador.Generated.OperationsTest do
     Fixture.verify(f)
   end
 
+  test "drafts.bulk_review" do
+    f = Fixture.new("drafts.bulk_review")
+    assert {:ok, _} = ClickAmbassador.Drafts.bulk_review(f.client, f.params)
+    Fixture.verify(f)
+  end
+
   test "publications.list" do
     f = Fixture.new("publications.list")
     assert {:ok, _} = ClickAmbassador.Publications.list(f.client, f.params)
@@ -340,6 +346,12 @@ defmodule ClickAmbassador.Generated.OperationsTest do
   test "campaigns.refund" do
     f = Fixture.new("campaigns.refund")
     assert {:ok, _} = ClickAmbassador.Campaigns.refund(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "invoices.list" do
+    f = Fixture.new("invoices.list")
+    assert {:ok, _} = ClickAmbassador.Invoices.list(f.client, f.params)
     Fixture.verify(f)
   end
 
@@ -517,9 +529,69 @@ defmodule ClickAmbassador.Generated.OperationsTest do
     Fixture.verify(f)
   end
 
+  test "webhooks.update" do
+    f = Fixture.new("webhooks.update")
+    assert {:ok, _} = ClickAmbassador.Webhooks.update(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
   test "webhooks.delete" do
     f = Fixture.new("webhooks.delete")
     assert {:ok, _} = ClickAmbassador.Webhooks.delete(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "webhooks.rotate_secret" do
+    f = Fixture.new("webhooks.rotate_secret")
+    assert {:ok, _} = ClickAmbassador.Webhooks.rotate_secret(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "webhooks.test" do
+    f = Fixture.new("webhooks.test")
+    assert {:ok, _} = ClickAmbassador.Webhooks.test(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "webhooks.deliveries.list" do
+    f = Fixture.new("webhooks.deliveries.list")
+    assert {:ok, _} = ClickAmbassador.Webhooks.Deliveries.list(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "sandbox.creators.list" do
+    f = Fixture.new("sandbox.creators.list")
+    assert {:ok, _} = ClickAmbassador.Sandbox.Creators.list(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "sandbox.creators.create" do
+    f = Fixture.new("sandbox.creators.create")
+    assert {:ok, _} = ClickAmbassador.Sandbox.Creators.create(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "sandbox.join" do
+    f = Fixture.new("sandbox.join")
+    assert {:ok, _} = ClickAmbassador.Sandbox.join(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "sandbox.drafts.submit" do
+    f = Fixture.new("sandbox.drafts.submit")
+    assert {:ok, _} = ClickAmbassador.Sandbox.Drafts.submit(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "sandbox.publications.submit" do
+    f = Fixture.new("sandbox.publications.submit")
+    assert {:ok, _} = ClickAmbassador.Sandbox.Publications.submit(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "sandbox.publications.set_views" do
+    f = Fixture.new("sandbox.publications.set_views")
+    assert {:ok, _} = ClickAmbassador.Sandbox.Publications.set_views(f.client, "id-id", f.params)
     Fixture.verify(f)
   end
 
