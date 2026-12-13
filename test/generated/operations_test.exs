@@ -799,6 +799,18 @@ defmodule ClickAmbassador.Generated.OperationsTest do
     Fixture.verify(f)
   end
 
+  test "organization.ai_key.set" do
+    f = Fixture.new("organization.ai_key.set")
+    assert {:ok, _} = ClickAmbassador.Organization.AiKey.set(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "organization.ai_key.remove" do
+    f = Fixture.new("organization.ai_key.remove")
+    assert {:ok, _} = ClickAmbassador.Organization.AiKey.remove(f.client, f.params)
+    Fixture.verify(f)
+  end
+
   test "brands.list" do
     f = Fixture.new("brands.list")
     assert {:ok, _} = ClickAmbassador.Brands.list(f.client, f.params)
@@ -1108,6 +1120,12 @@ defmodule ClickAmbassador.Generated.OperationsTest do
   test "creator.publications.update" do
     f = Fixture.new("creator.publications.update")
     assert {:ok, _} = ClickAmbassador.Creator.Publications.update(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "creator.publications.ad_code.set" do
+    f = Fixture.new("creator.publications.ad_code.set")
+    assert {:ok, _} = ClickAmbassador.Creator.Publications.AdCode.set(f.client, "id-id", f.params)
     Fixture.verify(f)
   end
 
