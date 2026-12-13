@@ -1084,8 +1084,9 @@ defmodule ClickAmbassador.Invitations do
   @doc """
   List a campaign's invitations
 
-  Invitations sent for one campaign: to creators, to email addresses, and open links, with their status.
-  `token` is the secret part of the invitation link. Reads only.
+  Invitations sent for one campaign: to creators, to email addresses, to social handles (`platform` and
+  `handle`), and open links, with their status. `token` is the secret part of the invitation link
+  (https://clickambassador.com/invite/{token}). Reads only.
 
   ## Parameters
 
@@ -1130,7 +1131,10 @@ defmodule ClickAmbassador.Invitations do
     * `:target` (any JSON value, required) - People who are not on the platform yet: each gets an email with
       their own link Everyone on one of the organization's creator lists (creator_lists.list) The active and
       completed creators of another campaign, best first: invite a clipping campaign's top clippers into a
-      referral program
+      referral program People you know only by a social account. An account already verified here is invited
+      as its creator. Every other handle gets its own invitation with a `token`: send the link yourself (no
+      platform lets us message an account for you). Whoever signs up and verifies that account lands in the
+      campaign, with or without opening the link
     * `:message` (string) - A personal note in the invitation. {name}, {username}, {campaign} and {brand}
       are filled in for each creator
     * `:follow_up_days` (list of integer) - Send the invitation again this many days after it was created
@@ -1387,6 +1391,8 @@ defmodule ClickAmbassador.Publications do
     * `:status` (string) - One of: `submitted`, `pending_verification`, `verified`, `rejected`,
       `restricted`, `removed`, `unavailable`.
     * `:platform` (string) - One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+    * `:creator_id` (string) - Library only: one creator's clips
+    * `:angle` (string) - Library only: clips that take this one of the brief's angles
     * `:min_views` (integer) - query parameter
     * `:sort` (string) - Library only; newest when absent One of: `newest`, `views`.
 
@@ -1429,13 +1435,13 @@ defmodule ClickAmbassador.Publications do
   Operation `publications.review`; audience business; scope `publications:write`, `money:write`; moves money
   (also needs `money:write`). Options: see `ClickAmbassador`.
   """
-  @spec review(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Publication.t()} | {:error, ClickAmbassador.Error.t()}
+  @spec review(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.PublicationsReviewData.t()} | {:error, ClickAmbassador.Error.t()}
   def review(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
-    ClickAmbassador.Client.call(client, "publications.review", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.Publication.from_map(body["data"]) end)
+    ClickAmbassador.Client.call(client, "publications.review", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.PublicationsReviewData.from_map(body["data"]) end)
   end
 
   @doc "Like `review/4`, but returns the value or raises `ClickAmbassador.Error`."
-  @spec review!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.Publication.t()
+  @spec review!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.PublicationsReviewData.t()
   def review!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
     ClickAmbassador.Client.unwrap!(review(client, id, params, opts))
   end
@@ -2786,13 +2792,13 @@ defmodule ClickAmbassador.Sandbox.Publications do
   Operation `sandbox.publications.submit`; audience business; scope `campaigns:write`. Options: see
   `ClickAmbassador`.
   """
-  @spec submit(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Publication.t()} | {:error, ClickAmbassador.Error.t()}
+  @spec submit(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.SandboxPublicationsSubmitData.t()} | {:error, ClickAmbassador.Error.t()}
   def submit(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
-    ClickAmbassador.Client.call(client, "sandbox.publications.submit", %{}, params, opts, fn body -> ClickAmbassador.Models.Publication.from_map(body["data"]) end)
+    ClickAmbassador.Client.call(client, "sandbox.publications.submit", %{}, params, opts, fn body -> ClickAmbassador.Models.SandboxPublicationsSubmitData.from_map(body["data"]) end)
   end
 
   @doc "Like `submit/3`, but returns the value or raises `ClickAmbassador.Error`."
-  @spec submit!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.Publication.t()
+  @spec submit!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.SandboxPublicationsSubmitData.t()
   def submit!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
     ClickAmbassador.Client.unwrap!(submit(client, params, opts))
   end
@@ -2814,13 +2820,13 @@ defmodule ClickAmbassador.Sandbox.Publications do
   Operation `sandbox.publications.set_views`; audience business; scope `campaigns:write`. Options: see
   `ClickAmbassador`.
   """
-  @spec set_views(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Publication.t()} | {:error, ClickAmbassador.Error.t()}
+  @spec set_views(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.SandboxPublicationsSetViewsData.t()} | {:error, ClickAmbassador.Error.t()}
   def set_views(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
-    ClickAmbassador.Client.call(client, "sandbox.publications.set_views", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.Publication.from_map(body["data"]) end)
+    ClickAmbassador.Client.call(client, "sandbox.publications.set_views", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.SandboxPublicationsSetViewsData.from_map(body["data"]) end)
   end
 
   @doc "Like `set_views/4`, but returns the value or raises `ClickAmbassador.Error`."
-  @spec set_views!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.Publication.t()
+  @spec set_views!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.SandboxPublicationsSetViewsData.t()
   def set_views!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
     ClickAmbassador.Client.unwrap!(set_views(client, id, params, opts))
   end
@@ -3865,6 +3871,57 @@ defmodule ClickAmbassador.Organization.CampaignDefaults do
   @spec update!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.CampaignDefaults.t()
   def update!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
     ClickAmbassador.Client.unwrap!(update(client, params, opts))
+  end
+end
+
+defmodule ClickAmbassador.Organization.AiKey do
+  @moduledoc "The `organization.ai_key.*` operations."
+
+  @doc """
+  Save the organization's own Anthropic API key
+
+  AI features run on the organization's own Anthropic key, never on one of ours: with a key saved, a creator's
+  draft is also read for prohibited claims made in other words, and Anthropic bills the key's owner for those
+  few calls. Without a key the drafts are still checked word for word. The key is checked with Anthropic first
+  (a wrong one is refused with `invalid`), stored encrypted, replaces any earlier key and is never returned:
+  organization.get only says `aiKeySet`. Needs a member who manages the organization.
+
+  ## Parameters
+
+    * `:api_key` (string, required) - An Anthropic API key (sk-ant-...), from console.anthropic.com
+
+  Operation `organization.ai_key.set`; audience business; scope `organization:write`. Options: see
+  `ClickAmbassador`.
+  """
+  @spec set(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.OrganizationAiKeySetData.t()} | {:error, ClickAmbassador.Error.t()}
+  def set(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "organization.ai_key.set", %{}, params, opts, fn body -> ClickAmbassador.Models.OrganizationAiKeySetData.from_map(body["data"]) end)
+  end
+
+  @doc "Like `set/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec set!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.OrganizationAiKeySetData.t()
+  def set!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(set(client, params, opts))
+  end
+
+  @doc """
+  Remove the organization's Anthropic API key
+
+  Deletes the stored key. From then on drafts are checked for prohibited claims word for word only, and
+  nothing more is billed to the key. Checks already made stay on their drafts.
+
+  Operation `organization.ai_key.remove`; audience business; scope `organization:write`; destructive. Options:
+  see `ClickAmbassador`.
+  """
+  @spec remove(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.OrganizationAiKeyRemoveData.t()} | {:error, ClickAmbassador.Error.t()}
+  def remove(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "organization.ai_key.remove", %{}, params, opts, fn body -> ClickAmbassador.Models.OrganizationAiKeyRemoveData.from_map(body["data"]) end)
+  end
+
+  @doc "Like `remove/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec remove!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.OrganizationAiKeyRemoveData.t()
+  def remove!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(remove(client, params, opts))
   end
 end
 
@@ -5192,19 +5249,21 @@ defmodule ClickAmbassador.Creator.Publications do
     * `:url` (string, required) - The full link to the published clip
     * `:description` (string) - body field
     * `:evidence_url` (string) - A link that supports the submission, such as an analytics screenshot
+    * `:angle` (string) - Which of the brief's `angles` the clip takes; must be one of them when the brief
+      lists any
     * `:draft_id` (string) - The approved draft this clip was made from. Required when the campaign approves
       every publication first, or the creator's first one (422 says so)
 
   Operation `creator.publications.submit`; audience creator; scope `content:write`; supports `dry_run: true`.
   Options: see `ClickAmbassador`.
   """
-  @spec submit(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorPublicationRow.t()} | {:error, ClickAmbassador.Error.t()}
+  @spec submit(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorPublicationsSubmitData.t()} | {:error, ClickAmbassador.Error.t()}
   def submit(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
-    ClickAmbassador.Client.call(client, "creator.publications.submit", %{}, params, opts, fn body -> ClickAmbassador.Models.CreatorPublicationRow.from_map(body["data"]) end)
+    ClickAmbassador.Client.call(client, "creator.publications.submit", %{}, params, opts, fn body -> ClickAmbassador.Models.CreatorPublicationsSubmitData.from_map(body["data"]) end)
   end
 
   @doc "Like `submit/3`, but returns the value or raises `ClickAmbassador.Error`."
-  @spec submit!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.CreatorPublicationRow.t()
+  @spec submit!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.CreatorPublicationsSubmitData.t()
   def submit!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
     ClickAmbassador.Client.unwrap!(submit(client, params, opts))
   end
@@ -5249,15 +5308,47 @@ defmodule ClickAmbassador.Creator.Publications do
   Operation `creator.publications.update`; audience creator; scope `content:write`. Options: see
   `ClickAmbassador`.
   """
-  @spec update(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorPublicationRow.t()} | {:error, ClickAmbassador.Error.t()}
+  @spec update(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorPublicationsUpdateData.t()} | {:error, ClickAmbassador.Error.t()}
   def update(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
-    ClickAmbassador.Client.call(client, "creator.publications.update", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.CreatorPublicationRow.from_map(body["data"]) end)
+    ClickAmbassador.Client.call(client, "creator.publications.update", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.CreatorPublicationsUpdateData.from_map(body["data"]) end)
   end
 
   @doc "Like `update/4`, but returns the value or raises `ClickAmbassador.Error`."
-  @spec update!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.CreatorPublicationRow.t()
+  @spec update!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.CreatorPublicationsUpdateData.t()
   def update!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
     ClickAmbassador.Client.unwrap!(update(client, id, params, opts))
+  end
+end
+
+defmodule ClickAmbassador.Creator.Publications.AdCode do
+  @moduledoc "The `creator.publications.ad_code.*` operations."
+
+  @doc """
+  Give the brand the ad code of a clip, or withdraw it
+
+  In a campaign whose rights include paid ads (`rights.paidAds` on the publication), the brand needs the
+  creator's authorization to run each clip as an ad: on TikTok the Spark Ads code (the clip's Ad settings,
+  Generate code), on Instagram and Facebook the partnership ad code. Send it as `code`; send null to withdraw
+  it. The brand reads it on the publication. Refused (422) where the campaign does not run ads. Moves no
+  money.
+
+  ## Parameters
+
+    * `id` - path parameter (string)
+    * `:code` (string) - The code exactly as the platform shows it; null withdraws it
+
+  Operation `creator.publications.ad_code.set`; audience creator; scope `content:write`. Options: see
+  `ClickAmbassador`.
+  """
+  @spec set(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorPublicationsAdCodeSetData.t()} | {:error, ClickAmbassador.Error.t()}
+  def set(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "creator.publications.ad_code.set", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.CreatorPublicationsAdCodeSetData.from_map(body["data"]) end)
+  end
+
+  @doc "Like `set/4`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec set!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.CreatorPublicationsAdCodeSetData.t()
+  def set!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(set(client, id, params, opts))
   end
 end
 

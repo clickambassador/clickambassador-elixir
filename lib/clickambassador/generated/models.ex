@@ -1044,6 +1044,8 @@ defmodule ClickAmbassador.Models.Invitation do
   * `:token` - string
   * `:creator_id` - string
   * `:email` - string
+  * `:platform` - One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+  * `:handle` - string
   * `:message` - string
   * `:follow_up_days` - list of integer
   * `:follow_ups_sent` - integer
@@ -1053,7 +1055,7 @@ defmodule ClickAmbassador.Models.Invitation do
   * `:created_at` - DateTime or ISO 8601 string
   """
 
-  defstruct [:id, :campaign_id, :token, :creator_id, :email, :message, :follow_up_days, :follow_ups_sent, :status, :expires_at, :created_by, :created_at]
+  defstruct [:id, :campaign_id, :token, :creator_id, :email, :platform, :handle, :message, :follow_up_days, :follow_ups_sent, :status, :expires_at, :created_by, :created_at]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -1061,6 +1063,8 @@ defmodule ClickAmbassador.Models.Invitation do
           token: String.t(),
           creator_id: String.t() | nil,
           email: String.t() | nil,
+          platform: String.t() | nil,
+          handle: String.t() | nil,
           message: String.t() | nil,
           follow_up_days: [integer()],
           follow_ups_sent: integer(),
@@ -1081,6 +1085,8 @@ defmodule ClickAmbassador.Models.Invitation do
       token: map["token"],
       creator_id: map["creatorId"],
       email: map["email"],
+      platform: map["platform"],
+      handle: map["handle"],
       message: map["message"],
       follow_up_days: map["followUpDays"],
       follow_ups_sent: map["followUpsSent"],
@@ -1299,14 +1305,19 @@ defmodule ClickAmbassador.Models.ContentDraftPostMatch do
   * `:checked_at` - DateTime or ISO 8601 string
   * `:ok` - boolean
   * `:problems` - list of string
+  * `:frames` - The video itself, where the platform publishes pictures of it (YouTube): `match` when those
+    pictures are moments of the approved draft, `differ` when they are not (a problem), `unread` when the
+    draft is a link to a page and not a video file; absent where the platform gives no pictures One of:
+    `match`, `differ`, `unread`.
   """
 
-  defstruct [:checked_at, :ok, :problems]
+  defstruct [:checked_at, :ok, :problems, :frames]
 
   @type t :: %__MODULE__{
           checked_at: DateTime.t(),
           ok: boolean(),
-          problems: [String.t()]
+          problems: [String.t()],
+          frames: String.t() | nil
         }
 
   @doc false
@@ -1317,7 +1328,8 @@ defmodule ClickAmbassador.Models.ContentDraftPostMatch do
     %__MODULE__{
       checked_at: ClickAmbassador.Decode.datetime(map["checkedAt"]),
       ok: map["ok"],
-      problems: map["problems"]
+      problems: map["problems"],
+      frames: map["frames"]
     }
   end
 end
@@ -1347,13 +1359,26 @@ defmodule ClickAmbassador.Models.PublicationWithCreator do
   * `:verified_at` - DateTime or ISO 8601 string
   * `:last_synced_at` - DateTime or ISO 8601 string
   * `:sync_error` - string
+  * `:angle` - Which of the brief's angles the clip takes, when the creator said
+  * `:ad_code` - The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta
+    partnership ad code), in a campaign whose `config.rights.paidAds` is on
+  * `:ad_code_at` - DateTime or ISO 8601 string
+  * `:duplicate_of_id` - The earlier publication this is the same video as (by the same creator on another
+    account, or by another creator in the campaign). The first post of a video counts; a later one waits in
+    `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the
+    platform publishes pictures of the video (YouTube)
   * `:creator_name` - string
   * `:creator_username` - string
   * `:account_handle` - string
   * `:campaign_name` - In the library listing
+  * `:currency` - In the library listing: the currency of `settledCents`
+  * `:download_url` - In the library listing: the file of the approved draft the clip was made from, the
+    clean copy to download; null when the campaign did not review drafts
+  * `:rights` - In the library listing: what the organization may do with the clip under the campaign's
+    `config.rights`; null when the campaign asks for nothing
   """
 
-  defstruct [:id, :participation_id, :campaign_id, :creator_id, :social_account_id, :platform, :url, :normalized_url, :description, :evidence_url, :status, :review_note, :views, :settled_cents, :submitted_at, :verified_at, :last_synced_at, :sync_error, :creator_name, :creator_username, :account_handle, :campaign_name]
+  defstruct [:id, :participation_id, :campaign_id, :creator_id, :social_account_id, :platform, :url, :normalized_url, :description, :evidence_url, :status, :review_note, :views, :settled_cents, :submitted_at, :verified_at, :last_synced_at, :sync_error, :angle, :ad_code, :ad_code_at, :duplicate_of_id, :creator_name, :creator_username, :account_handle, :campaign_name, :currency, :download_url, :rights]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -1374,10 +1399,17 @@ defmodule ClickAmbassador.Models.PublicationWithCreator do
           verified_at: DateTime.t() | nil,
           last_synced_at: DateTime.t() | nil,
           sync_error: String.t() | nil,
+          angle: String.t() | nil,
+          ad_code: String.t() | nil,
+          ad_code_at: DateTime.t() | nil,
+          duplicate_of_id: String.t() | nil,
           creator_name: String.t(),
           creator_username: String.t(),
           account_handle: String.t() | nil,
-          campaign_name: String.t() | nil
+          campaign_name: String.t() | nil,
+          currency: String.t() | nil,
+          download_url: String.t() | nil,
+          rights: ClickAmbassador.Models.PublicationWithCreatorRights.t() | nil
         }
 
   @doc false
@@ -1404,62 +1436,42 @@ defmodule ClickAmbassador.Models.PublicationWithCreator do
       verified_at: ClickAmbassador.Decode.datetime(map["verifiedAt"]),
       last_synced_at: ClickAmbassador.Decode.datetime(map["lastSyncedAt"]),
       sync_error: map["syncError"],
+      angle: map["angle"],
+      ad_code: map["adCode"],
+      ad_code_at: ClickAmbassador.Decode.datetime(map["adCodeAt"]),
+      duplicate_of_id: map["duplicateOfId"],
       creator_name: map["creatorName"],
       creator_username: map["creatorUsername"],
       account_handle: map["accountHandle"],
-      campaign_name: map["campaignName"]
+      campaign_name: map["campaignName"],
+      currency: map["currency"],
+      download_url: map["downloadUrl"],
+      rights: ClickAmbassador.Models.PublicationWithCreatorRights.from_map(map["rights"])
     }
   end
 end
 
-defmodule ClickAmbassador.Models.Publication do
+defmodule ClickAmbassador.Models.PublicationWithCreatorRights do
   @moduledoc """
-  `Publication` of the API document.
+  `PublicationWithCreatorRights` of the API document.
 
   ## Fields
 
-  * `:id` - string
-  * `:participation_id` - string
-  * `:campaign_id` - string
-  * `:creator_id` - string
-  * `:social_account_id` - string
-  * `:platform` - One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
-  * `:url` - string
-  * `:normalized_url` - string
-  * `:description` - string
-  * `:evidence_url` - string
-  * `:status` - One of: `submitted`, `pending_verification`, `verified`, `rejected`, `restricted`,
-    `removed`, `unavailable`.
-  * `:review_note` - string
-  * `:views` - integer
-  * `:settled_cents` - integer
-  * `:submitted_at` - DateTime or ISO 8601 string
-  * `:verified_at` - DateTime or ISO 8601 string
-  * `:last_synced_at` - DateTime or ISO 8601 string
-  * `:sync_error` - string
+  * `:organic_repost` - boolean
+  * `:paid_ads` - boolean
+  * `:until` - When the rights end; null: for as long as the clip is online
+  * `:expired` - boolean
+  * `:ad_code` - Whether the creator has given the ad code (the code itself is `adCode`)
   """
 
-  defstruct [:id, :participation_id, :campaign_id, :creator_id, :social_account_id, :platform, :url, :normalized_url, :description, :evidence_url, :status, :review_note, :views, :settled_cents, :submitted_at, :verified_at, :last_synced_at, :sync_error]
+  defstruct [:organic_repost, :paid_ads, :until, :expired, :ad_code]
 
   @type t :: %__MODULE__{
-          id: String.t(),
-          participation_id: String.t(),
-          campaign_id: String.t(),
-          creator_id: String.t(),
-          social_account_id: String.t() | nil,
-          platform: String.t(),
-          url: String.t(),
-          normalized_url: String.t(),
-          description: String.t() | nil,
-          evidence_url: String.t() | nil,
-          status: String.t(),
-          review_note: String.t() | nil,
-          views: integer(),
-          settled_cents: integer(),
-          submitted_at: DateTime.t(),
-          verified_at: DateTime.t() | nil,
-          last_synced_at: DateTime.t() | nil,
-          sync_error: String.t() | nil
+          organic_repost: boolean(),
+          paid_ads: boolean(),
+          until: DateTime.t() | nil,
+          expired: boolean(),
+          ad_code: boolean()
         }
 
   @doc false
@@ -1468,24 +1480,11 @@ defmodule ClickAmbassador.Models.Publication do
 
   def from_map(%{} = map) do
     %__MODULE__{
-      id: map["id"],
-      participation_id: map["participationId"],
-      campaign_id: map["campaignId"],
-      creator_id: map["creatorId"],
-      social_account_id: map["socialAccountId"],
-      platform: map["platform"],
-      url: map["url"],
-      normalized_url: map["normalizedUrl"],
-      description: map["description"],
-      evidence_url: map["evidenceUrl"],
-      status: map["status"],
-      review_note: map["reviewNote"],
-      views: map["views"],
-      settled_cents: map["settledCents"],
-      submitted_at: ClickAmbassador.Decode.datetime(map["submittedAt"]),
-      verified_at: ClickAmbassador.Decode.datetime(map["verifiedAt"]),
-      last_synced_at: ClickAmbassador.Decode.datetime(map["lastSyncedAt"]),
-      sync_error: map["syncError"]
+      organic_repost: map["organicRepost"],
+      paid_ads: map["paidAds"],
+      until: ClickAmbassador.Decode.datetime(map["until"]),
+      expired: map["expired"],
+      ad_code: map["adCode"]
     }
   end
 end
@@ -1515,13 +1514,21 @@ defmodule ClickAmbassador.Models.PublicationDetail do
   * `:verified_at` - DateTime or ISO 8601 string
   * `:last_synced_at` - DateTime or ISO 8601 string
   * `:sync_error` - string
+  * `:angle` - Which of the brief's angles the clip takes, when the creator said
+  * `:ad_code` - The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta
+    partnership ad code), in a campaign whose `config.rights.paidAds` is on
+  * `:ad_code_at` - DateTime or ISO 8601 string
+  * `:duplicate_of_id` - The earlier publication this is the same video as (by the same creator on another
+    account, or by another creator in the campaign). The first post of a video counts; a later one waits in
+    `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the
+    platform publishes pictures of the video (YouTube)
   * `:campaign_name` - string
   * `:currency` - string
   * `:history` - list of map
   * `:daily` - list of map
   """
 
-  defstruct [:id, :participation_id, :campaign_id, :creator_id, :social_account_id, :platform, :url, :normalized_url, :description, :evidence_url, :status, :review_note, :views, :settled_cents, :submitted_at, :verified_at, :last_synced_at, :sync_error, :campaign_name, :currency, :history, :daily]
+  defstruct [:id, :participation_id, :campaign_id, :creator_id, :social_account_id, :platform, :url, :normalized_url, :description, :evidence_url, :status, :review_note, :views, :settled_cents, :submitted_at, :verified_at, :last_synced_at, :sync_error, :angle, :ad_code, :ad_code_at, :duplicate_of_id, :campaign_name, :currency, :history, :daily]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -1542,6 +1549,10 @@ defmodule ClickAmbassador.Models.PublicationDetail do
           verified_at: DateTime.t() | nil,
           last_synced_at: DateTime.t() | nil,
           sync_error: String.t() | nil,
+          angle: String.t() | nil,
+          ad_code: String.t() | nil,
+          ad_code_at: DateTime.t() | nil,
+          duplicate_of_id: String.t() | nil,
           campaign_name: String.t(),
           currency: String.t(),
           history: [ClickAmbassador.Models.PublicationDetailHistoryItem.t()],
@@ -1572,6 +1583,10 @@ defmodule ClickAmbassador.Models.PublicationDetail do
       verified_at: ClickAmbassador.Decode.datetime(map["verifiedAt"]),
       last_synced_at: ClickAmbassador.Decode.datetime(map["lastSyncedAt"]),
       sync_error: map["syncError"],
+      angle: map["angle"],
+      ad_code: map["adCode"],
+      ad_code_at: ClickAmbassador.Decode.datetime(map["adCodeAt"]),
+      duplicate_of_id: map["duplicateOfId"],
       campaign_name: map["campaignName"],
       currency: map["currency"],
       history: ClickAmbassador.Decode.list(map["history"], &ClickAmbassador.Models.PublicationDetailHistoryItem.from_map/1),
@@ -2634,14 +2649,17 @@ defmodule ClickAmbassador.Models.CreatorSearchResultAudience do
   ## Fields
 
   * `:countries` - Percent of the audience per country, five at most
+  * `:verified` - Present when the figures were read from that platform's own analytics of the creator's
+    connected account; absent: stated by the creator Always `youtube`.
   * `:age_group` - The largest age group One of: `13-17`, `18-24`, `25-34`, `35-44`, `45+`.
   * `:female_percent` - integer
   """
 
-  defstruct [:countries, :age_group, :female_percent]
+  defstruct [:countries, :verified, :age_group, :female_percent]
 
   @type t :: %__MODULE__{
           countries: %{optional(String.t()) => integer()} | nil,
+          verified: String.t() | nil,
           age_group: String.t() | nil,
           female_percent: integer() | nil
         }
@@ -2653,6 +2671,7 @@ defmodule ClickAmbassador.Models.CreatorSearchResultAudience do
   def from_map(%{} = map) do
     %__MODULE__{
       countries: map["countries"],
+      verified: map["verified"],
       age_group: map["ageGroup"],
       female_percent: map["femalePercent"]
     }
@@ -4886,11 +4905,13 @@ defmodule ClickAmbassador.Models.Organization do
   * `:verified_at` - DateTime or ISO 8601 string
   * `:suspended_at` - DateTime or ISO 8601 string
   * `:created_at` - DateTime or ISO 8601 string
+  * `:ai_key_set` - Whether the organization has saved its own Anthropic API key (organization.ai_key.set);
+    the key itself is never returned
   * `:role` - One of: `owner`, `admin`, `campaign_manager`, `recruiter`, `analyst`, `finance`, `viewer`.
   * `:rating` - From public reviews by creators; null without any
   """
 
-  defstruct [:id, :kind, :name, :slug, :website, :industry, :description, :logo_url, :cover_url, :tagline, :accent_color, :social_links, :featured_campaign_id, :country, :contact_email, :platform_fee_bps, :credit_limit_cents, :sandbox, :verified_at, :suspended_at, :created_at, :role, :rating]
+  defstruct [:id, :kind, :name, :slug, :website, :industry, :description, :logo_url, :cover_url, :tagline, :accent_color, :social_links, :featured_campaign_id, :country, :contact_email, :platform_fee_bps, :credit_limit_cents, :sandbox, :verified_at, :suspended_at, :created_at, :ai_key_set, :role, :rating]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -4914,6 +4935,7 @@ defmodule ClickAmbassador.Models.Organization do
           verified_at: DateTime.t() | nil,
           suspended_at: DateTime.t() | nil,
           created_at: DateTime.t(),
+          ai_key_set: boolean(),
           role: String.t(),
           rating: ClickAmbassador.Models.OrganizationRating.t() | nil
         }
@@ -4945,6 +4967,7 @@ defmodule ClickAmbassador.Models.Organization do
       verified_at: ClickAmbassador.Decode.datetime(map["verifiedAt"]),
       suspended_at: ClickAmbassador.Decode.datetime(map["suspendedAt"]),
       created_at: ClickAmbassador.Decode.datetime(map["createdAt"]),
+      ai_key_set: map["aiKeySet"],
       role: map["role"],
       rating: ClickAmbassador.Models.OrganizationRating.from_map(map["rating"])
     }
@@ -5230,14 +5253,17 @@ defmodule ClickAmbassador.Models.CreatorProfileAudience do
   ## Fields
 
   * `:countries` - Percent of the audience per country, five at most
+  * `:verified` - Present when the figures were read from that platform's own analytics of the creator's
+    connected account; absent: stated by the creator Always `youtube`.
   * `:age_group` - The largest age group One of: `13-17`, `18-24`, `25-34`, `35-44`, `45+`.
   * `:female_percent` - integer
   """
 
-  defstruct [:countries, :age_group, :female_percent]
+  defstruct [:countries, :verified, :age_group, :female_percent]
 
   @type t :: %__MODULE__{
           countries: %{optional(String.t()) => integer()} | nil,
+          verified: String.t() | nil,
           age_group: String.t() | nil,
           female_percent: integer() | nil
         }
@@ -5249,6 +5275,7 @@ defmodule ClickAmbassador.Models.CreatorProfileAudience do
   def from_map(%{} = map) do
     %__MODULE__{
       countries: map["countries"],
+      verified: map["verified"],
       age_group: map["ageGroup"],
       female_percent: map["femalePercent"]
     }
@@ -7468,14 +7495,19 @@ defmodule ClickAmbassador.Models.CreatorDraftPostMatch do
   * `:checked_at` - DateTime or ISO 8601 string
   * `:ok` - boolean
   * `:problems` - list of string
+  * `:frames` - The video itself, where the platform publishes pictures of it (YouTube): `match` when those
+    pictures are moments of the approved draft, `differ` when they are not (a problem), `unread` when the
+    draft is a link to a page and not a video file; absent where the platform gives no pictures One of:
+    `match`, `differ`, `unread`.
   """
 
-  defstruct [:checked_at, :ok, :problems]
+  defstruct [:checked_at, :ok, :problems, :frames]
 
   @type t :: %__MODULE__{
           checked_at: DateTime.t(),
           ok: boolean(),
-          problems: [String.t()]
+          problems: [String.t()],
+          frames: String.t() | nil
         }
 
   @doc false
@@ -7486,7 +7518,8 @@ defmodule ClickAmbassador.Models.CreatorDraftPostMatch do
     %__MODULE__{
       checked_at: ClickAmbassador.Decode.datetime(map["checkedAt"]),
       ok: map["ok"],
-      problems: map["problems"]
+      problems: map["problems"],
+      frames: map["frames"]
     }
   end
 end
@@ -7551,12 +7584,19 @@ defmodule ClickAmbassador.Models.CreatorPublication do
   * `:verified_at` - DateTime or ISO 8601 string
   * `:last_synced_at` - DateTime or ISO 8601 string
   * `:sync_error` - string
+  * `:angle` - string
+  * `:ad_code` - string
+  * `:ad_code_at` - DateTime or ISO 8601 string
+  * `:duplicate_of_id` - Set when this is the same video as an earlier publication: it then waits for the
+    brand's review and earns nothing meanwhile
   * `:campaign_name` - string
   * `:currency` - string
+  * `:rights` - What the business may do with the clip beyond the creator's own post (the campaign's
+    `config.rights`); null when the campaign asks for nothing
   * `:history` - View counts over time, oldest first
   """
 
-  defstruct [:id, :participation_id, :campaign_id, :creator_id, :social_account_id, :platform, :url, :normalized_url, :description, :evidence_url, :status, :review_note, :views, :settled_cents, :submitted_at, :verified_at, :last_synced_at, :sync_error, :campaign_name, :currency, :history]
+  defstruct [:id, :participation_id, :campaign_id, :creator_id, :social_account_id, :platform, :url, :normalized_url, :description, :evidence_url, :status, :review_note, :views, :settled_cents, :submitted_at, :verified_at, :last_synced_at, :sync_error, :angle, :ad_code, :ad_code_at, :duplicate_of_id, :campaign_name, :currency, :rights, :history]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -7577,8 +7617,13 @@ defmodule ClickAmbassador.Models.CreatorPublication do
           verified_at: DateTime.t() | nil,
           last_synced_at: DateTime.t() | nil,
           sync_error: String.t() | nil,
+          angle: String.t() | nil,
+          ad_code: String.t() | nil,
+          ad_code_at: DateTime.t() | nil,
+          duplicate_of_id: String.t() | nil,
           campaign_name: String.t(),
           currency: String.t(),
+          rights: ClickAmbassador.Models.CreatorPublicationRights.t() | nil,
           history: [ClickAmbassador.Models.CreatorPublicationHistoryItem.t()]
         }
 
@@ -7606,9 +7651,52 @@ defmodule ClickAmbassador.Models.CreatorPublication do
       verified_at: ClickAmbassador.Decode.datetime(map["verifiedAt"]),
       last_synced_at: ClickAmbassador.Decode.datetime(map["lastSyncedAt"]),
       sync_error: map["syncError"],
+      angle: map["angle"],
+      ad_code: map["adCode"],
+      ad_code_at: ClickAmbassador.Decode.datetime(map["adCodeAt"]),
+      duplicate_of_id: map["duplicateOfId"],
       campaign_name: map["campaignName"],
       currency: map["currency"],
+      rights: ClickAmbassador.Models.CreatorPublicationRights.from_map(map["rights"]),
       history: ClickAmbassador.Decode.list(map["history"], &ClickAmbassador.Models.CreatorPublicationHistoryItem.from_map/1)
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CreatorPublicationRights do
+  @moduledoc """
+  `CreatorPublicationRights` of the API document.
+
+  ## Fields
+
+  * `:organic_repost` - boolean
+  * `:paid_ads` - boolean
+  * `:until` - When the rights end; null: for as long as the clip is online
+  * `:expired` - boolean
+  * `:ad_code` - Whether the creator has given the ad code
+  """
+
+  defstruct [:organic_repost, :paid_ads, :until, :expired, :ad_code]
+
+  @type t :: %__MODULE__{
+          organic_repost: boolean(),
+          paid_ads: boolean(),
+          until: DateTime.t() | nil,
+          expired: boolean(),
+          ad_code: boolean()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      organic_repost: map["organicRepost"],
+      paid_ads: map["paidAds"],
+      until: ClickAmbassador.Decode.datetime(map["until"]),
+      expired: map["expired"],
+      ad_code: map["adCode"]
     }
   end
 end
@@ -7644,84 +7732,6 @@ defmodule ClickAmbassador.Models.CreatorPublicationHistoryItem do
       source: map["source"],
       confidence: map["confidence"],
       collected_at: ClickAmbassador.Decode.datetime(map["collectedAt"])
-    }
-  end
-end
-
-defmodule ClickAmbassador.Models.CreatorPublicationRow do
-  @moduledoc """
-  `CreatorPublicationRow` of the API document.
-
-  ## Fields
-
-  * `:id` - string
-  * `:participation_id` - string
-  * `:campaign_id` - string
-  * `:creator_id` - string
-  * `:social_account_id` - string
-  * `:platform` - One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
-  * `:url` - string
-  * `:normalized_url` - string
-  * `:description` - string
-  * `:evidence_url` - string
-  * `:status` - One of: `submitted`, `pending_verification`, `verified`, `rejected`, `restricted`,
-    `removed`, `unavailable`.
-  * `:review_note` - string
-  * `:views` - integer
-  * `:settled_cents` - Gross amount this publication has put into the earnings ledger so far
-  * `:submitted_at` - DateTime or ISO 8601 string
-  * `:verified_at` - DateTime or ISO 8601 string
-  * `:last_synced_at` - DateTime or ISO 8601 string
-  * `:sync_error` - string
-  """
-
-  defstruct [:id, :participation_id, :campaign_id, :creator_id, :social_account_id, :platform, :url, :normalized_url, :description, :evidence_url, :status, :review_note, :views, :settled_cents, :submitted_at, :verified_at, :last_synced_at, :sync_error]
-
-  @type t :: %__MODULE__{
-          id: String.t(),
-          participation_id: String.t(),
-          campaign_id: String.t(),
-          creator_id: String.t(),
-          social_account_id: String.t() | nil,
-          platform: String.t(),
-          url: String.t(),
-          normalized_url: String.t(),
-          description: String.t() | nil,
-          evidence_url: String.t() | nil,
-          status: String.t(),
-          review_note: String.t() | nil,
-          views: integer(),
-          settled_cents: integer(),
-          submitted_at: DateTime.t(),
-          verified_at: DateTime.t() | nil,
-          last_synced_at: DateTime.t() | nil,
-          sync_error: String.t() | nil
-        }
-
-  @doc false
-  @spec from_map(map() | nil) :: t() | nil
-  def from_map(nil), do: nil
-
-  def from_map(%{} = map) do
-    %__MODULE__{
-      id: map["id"],
-      participation_id: map["participationId"],
-      campaign_id: map["campaignId"],
-      creator_id: map["creatorId"],
-      social_account_id: map["socialAccountId"],
-      platform: map["platform"],
-      url: map["url"],
-      normalized_url: map["normalizedUrl"],
-      description: map["description"],
-      evidence_url: map["evidenceUrl"],
-      status: map["status"],
-      review_note: map["reviewNote"],
-      views: map["views"],
-      settled_cents: map["settledCents"],
-      submitted_at: ClickAmbassador.Decode.datetime(map["submittedAt"]),
-      verified_at: ClickAmbassador.Decode.datetime(map["verifiedAt"]),
-      last_synced_at: ClickAmbassador.Decode.datetime(map["lastSyncedAt"]),
-      sync_error: map["syncError"]
     }
   end
 end
@@ -9977,14 +9987,17 @@ defmodule ClickAmbassador.Models.PublicCreatorAudience do
   ## Fields
 
   * `:countries` - Percent of the audience per country, five at most
+  * `:verified` - Present when the figures were read from that platform's own analytics of the creator's
+    connected account; absent: stated by the creator Always `youtube`.
   * `:age_group` - The largest age group One of: `13-17`, `18-24`, `25-34`, `35-44`, `45+`.
   * `:female_percent` - integer
   """
 
-  defstruct [:countries, :age_group, :female_percent]
+  defstruct [:countries, :verified, :age_group, :female_percent]
 
   @type t :: %__MODULE__{
           countries: %{optional(String.t()) => integer()} | nil,
+          verified: String.t() | nil,
           age_group: String.t() | nil,
           female_percent: integer() | nil
         }
@@ -9996,6 +10009,7 @@ defmodule ClickAmbassador.Models.PublicCreatorAudience do
   def from_map(%{} = map) do
     %__MODULE__{
       countries: map["countries"],
+      verified: map["verified"],
       age_group: map["ageGroup"],
       female_percent: map["femalePercent"]
     }
@@ -10726,6 +10740,100 @@ defmodule ClickAmbassador.Models.DraftsBulkReviewDataResultsItem do
       id: map["id"],
       ok: map["ok"],
       error: map["error"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.PublicationsReviewData do
+  @moduledoc """
+  `PublicationsReviewData` of the API document.
+
+  ## Fields
+
+  * `:id` - string
+  * `:participation_id` - string
+  * `:campaign_id` - string
+  * `:creator_id` - string
+  * `:social_account_id` - string
+  * `:platform` - One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+  * `:url` - string
+  * `:normalized_url` - string
+  * `:description` - string
+  * `:evidence_url` - string
+  * `:status` - One of: `submitted`, `pending_verification`, `verified`, `rejected`, `restricted`,
+    `removed`, `unavailable`.
+  * `:review_note` - string
+  * `:views` - integer
+  * `:settled_cents` - integer
+  * `:submitted_at` - DateTime or ISO 8601 string
+  * `:verified_at` - DateTime or ISO 8601 string
+  * `:last_synced_at` - DateTime or ISO 8601 string
+  * `:sync_error` - string
+  * `:angle` - Which of the brief's angles the clip takes, when the creator said
+  * `:ad_code` - The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta
+    partnership ad code), in a campaign whose `config.rights.paidAds` is on
+  * `:ad_code_at` - DateTime or ISO 8601 string
+  * `:duplicate_of_id` - The earlier publication this is the same video as (by the same creator on another
+    account, or by another creator in the campaign). The first post of a video counts; a later one waits in
+    `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the
+    platform publishes pictures of the video (YouTube)
+  """
+
+  defstruct [:id, :participation_id, :campaign_id, :creator_id, :social_account_id, :platform, :url, :normalized_url, :description, :evidence_url, :status, :review_note, :views, :settled_cents, :submitted_at, :verified_at, :last_synced_at, :sync_error, :angle, :ad_code, :ad_code_at, :duplicate_of_id]
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          participation_id: String.t(),
+          campaign_id: String.t(),
+          creator_id: String.t(),
+          social_account_id: String.t() | nil,
+          platform: String.t(),
+          url: String.t(),
+          normalized_url: String.t(),
+          description: String.t() | nil,
+          evidence_url: String.t() | nil,
+          status: String.t(),
+          review_note: String.t() | nil,
+          views: integer(),
+          settled_cents: integer(),
+          submitted_at: DateTime.t(),
+          verified_at: DateTime.t() | nil,
+          last_synced_at: DateTime.t() | nil,
+          sync_error: String.t() | nil,
+          angle: String.t() | nil,
+          ad_code: String.t() | nil,
+          ad_code_at: DateTime.t() | nil,
+          duplicate_of_id: String.t() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      id: map["id"],
+      participation_id: map["participationId"],
+      campaign_id: map["campaignId"],
+      creator_id: map["creatorId"],
+      social_account_id: map["socialAccountId"],
+      platform: map["platform"],
+      url: map["url"],
+      normalized_url: map["normalizedUrl"],
+      description: map["description"],
+      evidence_url: map["evidenceUrl"],
+      status: map["status"],
+      review_note: map["reviewNote"],
+      views: map["views"],
+      settled_cents: map["settledCents"],
+      submitted_at: ClickAmbassador.Decode.datetime(map["submittedAt"]),
+      verified_at: ClickAmbassador.Decode.datetime(map["verifiedAt"]),
+      last_synced_at: ClickAmbassador.Decode.datetime(map["lastSyncedAt"]),
+      sync_error: map["syncError"],
+      angle: map["angle"],
+      ad_code: map["adCode"],
+      ad_code_at: ClickAmbassador.Decode.datetime(map["adCodeAt"]),
+      duplicate_of_id: map["duplicateOfId"]
     }
   end
 end
@@ -11519,6 +11627,194 @@ defmodule ClickAmbassador.Models.WebhooksTestData do
   end
 end
 
+defmodule ClickAmbassador.Models.SandboxPublicationsSubmitData do
+  @moduledoc """
+  `SandboxPublicationsSubmitData` of the API document.
+
+  ## Fields
+
+  * `:id` - string
+  * `:participation_id` - string
+  * `:campaign_id` - string
+  * `:creator_id` - string
+  * `:social_account_id` - string
+  * `:platform` - One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+  * `:url` - string
+  * `:normalized_url` - string
+  * `:description` - string
+  * `:evidence_url` - string
+  * `:status` - One of: `submitted`, `pending_verification`, `verified`, `rejected`, `restricted`,
+    `removed`, `unavailable`.
+  * `:review_note` - string
+  * `:views` - integer
+  * `:settled_cents` - integer
+  * `:submitted_at` - DateTime or ISO 8601 string
+  * `:verified_at` - DateTime or ISO 8601 string
+  * `:last_synced_at` - DateTime or ISO 8601 string
+  * `:sync_error` - string
+  * `:angle` - Which of the brief's angles the clip takes, when the creator said
+  * `:ad_code` - The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta
+    partnership ad code), in a campaign whose `config.rights.paidAds` is on
+  * `:ad_code_at` - DateTime or ISO 8601 string
+  * `:duplicate_of_id` - The earlier publication this is the same video as (by the same creator on another
+    account, or by another creator in the campaign). The first post of a video counts; a later one waits in
+    `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the
+    platform publishes pictures of the video (YouTube)
+  """
+
+  defstruct [:id, :participation_id, :campaign_id, :creator_id, :social_account_id, :platform, :url, :normalized_url, :description, :evidence_url, :status, :review_note, :views, :settled_cents, :submitted_at, :verified_at, :last_synced_at, :sync_error, :angle, :ad_code, :ad_code_at, :duplicate_of_id]
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          participation_id: String.t(),
+          campaign_id: String.t(),
+          creator_id: String.t(),
+          social_account_id: String.t() | nil,
+          platform: String.t(),
+          url: String.t(),
+          normalized_url: String.t(),
+          description: String.t() | nil,
+          evidence_url: String.t() | nil,
+          status: String.t(),
+          review_note: String.t() | nil,
+          views: integer(),
+          settled_cents: integer(),
+          submitted_at: DateTime.t(),
+          verified_at: DateTime.t() | nil,
+          last_synced_at: DateTime.t() | nil,
+          sync_error: String.t() | nil,
+          angle: String.t() | nil,
+          ad_code: String.t() | nil,
+          ad_code_at: DateTime.t() | nil,
+          duplicate_of_id: String.t() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      id: map["id"],
+      participation_id: map["participationId"],
+      campaign_id: map["campaignId"],
+      creator_id: map["creatorId"],
+      social_account_id: map["socialAccountId"],
+      platform: map["platform"],
+      url: map["url"],
+      normalized_url: map["normalizedUrl"],
+      description: map["description"],
+      evidence_url: map["evidenceUrl"],
+      status: map["status"],
+      review_note: map["reviewNote"],
+      views: map["views"],
+      settled_cents: map["settledCents"],
+      submitted_at: ClickAmbassador.Decode.datetime(map["submittedAt"]),
+      verified_at: ClickAmbassador.Decode.datetime(map["verifiedAt"]),
+      last_synced_at: ClickAmbassador.Decode.datetime(map["lastSyncedAt"]),
+      sync_error: map["syncError"],
+      angle: map["angle"],
+      ad_code: map["adCode"],
+      ad_code_at: ClickAmbassador.Decode.datetime(map["adCodeAt"]),
+      duplicate_of_id: map["duplicateOfId"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.SandboxPublicationsSetViewsData do
+  @moduledoc """
+  `SandboxPublicationsSetViewsData` of the API document.
+
+  ## Fields
+
+  * `:id` - string
+  * `:participation_id` - string
+  * `:campaign_id` - string
+  * `:creator_id` - string
+  * `:social_account_id` - string
+  * `:platform` - One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+  * `:url` - string
+  * `:normalized_url` - string
+  * `:description` - string
+  * `:evidence_url` - string
+  * `:status` - One of: `submitted`, `pending_verification`, `verified`, `rejected`, `restricted`,
+    `removed`, `unavailable`.
+  * `:review_note` - string
+  * `:views` - integer
+  * `:settled_cents` - integer
+  * `:submitted_at` - DateTime or ISO 8601 string
+  * `:verified_at` - DateTime or ISO 8601 string
+  * `:last_synced_at` - DateTime or ISO 8601 string
+  * `:sync_error` - string
+  * `:angle` - Which of the brief's angles the clip takes, when the creator said
+  * `:ad_code` - The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta
+    partnership ad code), in a campaign whose `config.rights.paidAds` is on
+  * `:ad_code_at` - DateTime or ISO 8601 string
+  * `:duplicate_of_id` - The earlier publication this is the same video as (by the same creator on another
+    account, or by another creator in the campaign). The first post of a video counts; a later one waits in
+    `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the
+    platform publishes pictures of the video (YouTube)
+  """
+
+  defstruct [:id, :participation_id, :campaign_id, :creator_id, :social_account_id, :platform, :url, :normalized_url, :description, :evidence_url, :status, :review_note, :views, :settled_cents, :submitted_at, :verified_at, :last_synced_at, :sync_error, :angle, :ad_code, :ad_code_at, :duplicate_of_id]
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          participation_id: String.t(),
+          campaign_id: String.t(),
+          creator_id: String.t(),
+          social_account_id: String.t() | nil,
+          platform: String.t(),
+          url: String.t(),
+          normalized_url: String.t(),
+          description: String.t() | nil,
+          evidence_url: String.t() | nil,
+          status: String.t(),
+          review_note: String.t() | nil,
+          views: integer(),
+          settled_cents: integer(),
+          submitted_at: DateTime.t(),
+          verified_at: DateTime.t() | nil,
+          last_synced_at: DateTime.t() | nil,
+          sync_error: String.t() | nil,
+          angle: String.t() | nil,
+          ad_code: String.t() | nil,
+          ad_code_at: DateTime.t() | nil,
+          duplicate_of_id: String.t() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      id: map["id"],
+      participation_id: map["participationId"],
+      campaign_id: map["campaignId"],
+      creator_id: map["creatorId"],
+      social_account_id: map["socialAccountId"],
+      platform: map["platform"],
+      url: map["url"],
+      normalized_url: map["normalizedUrl"],
+      description: map["description"],
+      evidence_url: map["evidenceUrl"],
+      status: map["status"],
+      review_note: map["reviewNote"],
+      views: map["views"],
+      settled_cents: map["settledCents"],
+      submitted_at: ClickAmbassador.Decode.datetime(map["submittedAt"]),
+      verified_at: ClickAmbassador.Decode.datetime(map["verifiedAt"]),
+      last_synced_at: ClickAmbassador.Decode.datetime(map["lastSyncedAt"]),
+      sync_error: map["syncError"],
+      angle: map["angle"],
+      ad_code: map["adCode"],
+      ad_code_at: ClickAmbassador.Decode.datetime(map["adCodeAt"]),
+      duplicate_of_id: map["duplicateOfId"]
+    }
+  end
+end
+
 defmodule ClickAmbassador.Models.AssetsDeleteData do
   @moduledoc """
   `AssetsDeleteData` of the API document.
@@ -11820,6 +12116,58 @@ defmodule ClickAmbassador.Models.NotificationsMarkReadData do
   end
 end
 
+defmodule ClickAmbassador.Models.OrganizationAiKeySetData do
+  @moduledoc """
+  `OrganizationAiKeySetData` of the API document.
+
+  ## Fields
+
+  * `:configured` - boolean
+  """
+
+  defstruct [:configured]
+
+  @type t :: %__MODULE__{
+          configured: boolean()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      configured: map["configured"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.OrganizationAiKeyRemoveData do
+  @moduledoc """
+  `OrganizationAiKeyRemoveData` of the API document.
+
+  ## Fields
+
+  * `:configured` - boolean
+  """
+
+  defstruct [:configured]
+
+  @type t :: %__MODULE__{
+          configured: boolean()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      configured: map["configured"]
+    }
+  end
+end
+
 defmodule ClickAmbassador.Models.BrandsDeleteData do
   @moduledoc """
   `BrandsDeleteData` of the API document.
@@ -12082,6 +12430,279 @@ defmodule ClickAmbassador.Models.FavoritesRemoveData do
   def from_map(%{} = map) do
     %__MODULE__{
       saved: map["saved"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CreatorPublicationsSubmitData do
+  @moduledoc """
+  `CreatorPublicationsSubmitData` of the API document.
+
+  ## Fields
+
+  * `:id` - string
+  * `:participation_id` - string
+  * `:campaign_id` - string
+  * `:creator_id` - string
+  * `:social_account_id` - string
+  * `:platform` - One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+  * `:url` - string
+  * `:normalized_url` - string
+  * `:description` - string
+  * `:evidence_url` - string
+  * `:status` - One of: `submitted`, `pending_verification`, `verified`, `rejected`, `restricted`,
+    `removed`, `unavailable`.
+  * `:review_note` - string
+  * `:views` - integer
+  * `:settled_cents` - Gross amount this publication has put into the earnings ledger so far
+  * `:submitted_at` - DateTime or ISO 8601 string
+  * `:verified_at` - DateTime or ISO 8601 string
+  * `:last_synced_at` - DateTime or ISO 8601 string
+  * `:sync_error` - string
+  * `:angle` - string
+  * `:ad_code` - string
+  * `:ad_code_at` - DateTime or ISO 8601 string
+  * `:duplicate_of_id` - Set when this is the same video as an earlier publication: it then waits for the
+    brand's review and earns nothing meanwhile
+  """
+
+  defstruct [:id, :participation_id, :campaign_id, :creator_id, :social_account_id, :platform, :url, :normalized_url, :description, :evidence_url, :status, :review_note, :views, :settled_cents, :submitted_at, :verified_at, :last_synced_at, :sync_error, :angle, :ad_code, :ad_code_at, :duplicate_of_id]
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          participation_id: String.t(),
+          campaign_id: String.t(),
+          creator_id: String.t(),
+          social_account_id: String.t() | nil,
+          platform: String.t(),
+          url: String.t(),
+          normalized_url: String.t(),
+          description: String.t() | nil,
+          evidence_url: String.t() | nil,
+          status: String.t(),
+          review_note: String.t() | nil,
+          views: integer(),
+          settled_cents: integer(),
+          submitted_at: DateTime.t(),
+          verified_at: DateTime.t() | nil,
+          last_synced_at: DateTime.t() | nil,
+          sync_error: String.t() | nil,
+          angle: String.t() | nil,
+          ad_code: String.t() | nil,
+          ad_code_at: DateTime.t() | nil,
+          duplicate_of_id: String.t() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      id: map["id"],
+      participation_id: map["participationId"],
+      campaign_id: map["campaignId"],
+      creator_id: map["creatorId"],
+      social_account_id: map["socialAccountId"],
+      platform: map["platform"],
+      url: map["url"],
+      normalized_url: map["normalizedUrl"],
+      description: map["description"],
+      evidence_url: map["evidenceUrl"],
+      status: map["status"],
+      review_note: map["reviewNote"],
+      views: map["views"],
+      settled_cents: map["settledCents"],
+      submitted_at: ClickAmbassador.Decode.datetime(map["submittedAt"]),
+      verified_at: ClickAmbassador.Decode.datetime(map["verifiedAt"]),
+      last_synced_at: ClickAmbassador.Decode.datetime(map["lastSyncedAt"]),
+      sync_error: map["syncError"],
+      angle: map["angle"],
+      ad_code: map["adCode"],
+      ad_code_at: ClickAmbassador.Decode.datetime(map["adCodeAt"]),
+      duplicate_of_id: map["duplicateOfId"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CreatorPublicationsUpdateData do
+  @moduledoc """
+  `CreatorPublicationsUpdateData` of the API document.
+
+  ## Fields
+
+  * `:id` - string
+  * `:participation_id` - string
+  * `:campaign_id` - string
+  * `:creator_id` - string
+  * `:social_account_id` - string
+  * `:platform` - One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+  * `:url` - string
+  * `:normalized_url` - string
+  * `:description` - string
+  * `:evidence_url` - string
+  * `:status` - One of: `submitted`, `pending_verification`, `verified`, `rejected`, `restricted`,
+    `removed`, `unavailable`.
+  * `:review_note` - string
+  * `:views` - integer
+  * `:settled_cents` - Gross amount this publication has put into the earnings ledger so far
+  * `:submitted_at` - DateTime or ISO 8601 string
+  * `:verified_at` - DateTime or ISO 8601 string
+  * `:last_synced_at` - DateTime or ISO 8601 string
+  * `:sync_error` - string
+  * `:angle` - string
+  * `:ad_code` - string
+  * `:ad_code_at` - DateTime or ISO 8601 string
+  * `:duplicate_of_id` - Set when this is the same video as an earlier publication: it then waits for the
+    brand's review and earns nothing meanwhile
+  """
+
+  defstruct [:id, :participation_id, :campaign_id, :creator_id, :social_account_id, :platform, :url, :normalized_url, :description, :evidence_url, :status, :review_note, :views, :settled_cents, :submitted_at, :verified_at, :last_synced_at, :sync_error, :angle, :ad_code, :ad_code_at, :duplicate_of_id]
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          participation_id: String.t(),
+          campaign_id: String.t(),
+          creator_id: String.t(),
+          social_account_id: String.t() | nil,
+          platform: String.t(),
+          url: String.t(),
+          normalized_url: String.t(),
+          description: String.t() | nil,
+          evidence_url: String.t() | nil,
+          status: String.t(),
+          review_note: String.t() | nil,
+          views: integer(),
+          settled_cents: integer(),
+          submitted_at: DateTime.t(),
+          verified_at: DateTime.t() | nil,
+          last_synced_at: DateTime.t() | nil,
+          sync_error: String.t() | nil,
+          angle: String.t() | nil,
+          ad_code: String.t() | nil,
+          ad_code_at: DateTime.t() | nil,
+          duplicate_of_id: String.t() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      id: map["id"],
+      participation_id: map["participationId"],
+      campaign_id: map["campaignId"],
+      creator_id: map["creatorId"],
+      social_account_id: map["socialAccountId"],
+      platform: map["platform"],
+      url: map["url"],
+      normalized_url: map["normalizedUrl"],
+      description: map["description"],
+      evidence_url: map["evidenceUrl"],
+      status: map["status"],
+      review_note: map["reviewNote"],
+      views: map["views"],
+      settled_cents: map["settledCents"],
+      submitted_at: ClickAmbassador.Decode.datetime(map["submittedAt"]),
+      verified_at: ClickAmbassador.Decode.datetime(map["verifiedAt"]),
+      last_synced_at: ClickAmbassador.Decode.datetime(map["lastSyncedAt"]),
+      sync_error: map["syncError"],
+      angle: map["angle"],
+      ad_code: map["adCode"],
+      ad_code_at: ClickAmbassador.Decode.datetime(map["adCodeAt"]),
+      duplicate_of_id: map["duplicateOfId"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CreatorPublicationsAdCodeSetData do
+  @moduledoc """
+  `CreatorPublicationsAdCodeSetData` of the API document.
+
+  ## Fields
+
+  * `:id` - string
+  * `:participation_id` - string
+  * `:campaign_id` - string
+  * `:creator_id` - string
+  * `:social_account_id` - string
+  * `:platform` - One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+  * `:url` - string
+  * `:normalized_url` - string
+  * `:description` - string
+  * `:evidence_url` - string
+  * `:status` - One of: `submitted`, `pending_verification`, `verified`, `rejected`, `restricted`,
+    `removed`, `unavailable`.
+  * `:review_note` - string
+  * `:views` - integer
+  * `:settled_cents` - Gross amount this publication has put into the earnings ledger so far
+  * `:submitted_at` - DateTime or ISO 8601 string
+  * `:verified_at` - DateTime or ISO 8601 string
+  * `:last_synced_at` - DateTime or ISO 8601 string
+  * `:sync_error` - string
+  * `:angle` - string
+  * `:ad_code` - string
+  * `:ad_code_at` - DateTime or ISO 8601 string
+  * `:duplicate_of_id` - Set when this is the same video as an earlier publication: it then waits for the
+    brand's review and earns nothing meanwhile
+  """
+
+  defstruct [:id, :participation_id, :campaign_id, :creator_id, :social_account_id, :platform, :url, :normalized_url, :description, :evidence_url, :status, :review_note, :views, :settled_cents, :submitted_at, :verified_at, :last_synced_at, :sync_error, :angle, :ad_code, :ad_code_at, :duplicate_of_id]
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          participation_id: String.t(),
+          campaign_id: String.t(),
+          creator_id: String.t(),
+          social_account_id: String.t() | nil,
+          platform: String.t(),
+          url: String.t(),
+          normalized_url: String.t(),
+          description: String.t() | nil,
+          evidence_url: String.t() | nil,
+          status: String.t(),
+          review_note: String.t() | nil,
+          views: integer(),
+          settled_cents: integer(),
+          submitted_at: DateTime.t(),
+          verified_at: DateTime.t() | nil,
+          last_synced_at: DateTime.t() | nil,
+          sync_error: String.t() | nil,
+          angle: String.t() | nil,
+          ad_code: String.t() | nil,
+          ad_code_at: DateTime.t() | nil,
+          duplicate_of_id: String.t() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      id: map["id"],
+      participation_id: map["participationId"],
+      campaign_id: map["campaignId"],
+      creator_id: map["creatorId"],
+      social_account_id: map["socialAccountId"],
+      platform: map["platform"],
+      url: map["url"],
+      normalized_url: map["normalizedUrl"],
+      description: map["description"],
+      evidence_url: map["evidenceUrl"],
+      status: map["status"],
+      review_note: map["reviewNote"],
+      views: map["views"],
+      settled_cents: map["settledCents"],
+      submitted_at: ClickAmbassador.Decode.datetime(map["submittedAt"]),
+      verified_at: ClickAmbassador.Decode.datetime(map["verifiedAt"]),
+      last_synced_at: ClickAmbassador.Decode.datetime(map["lastSyncedAt"]),
+      sync_error: map["syncError"],
+      angle: map["angle"],
+      ad_code: map["adCode"],
+      ad_code_at: ClickAmbassador.Decode.datetime(map["adCodeAt"]),
+      duplicate_of_id: map["duplicateOfId"]
     }
   end
 end
