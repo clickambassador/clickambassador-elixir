@@ -260,8 +260,8 @@ defmodule ClickAmbassador.Models.AccountOrganization do
   * `:tagline` - string
   * `:accent_color` - string
   * `:featured_campaign_id` - string
-  * `:page` - any JSON value
-  * `:verification` - any JSON value
+  * `:page` - The company page's sections, media, theme, sharing settings and brand guidelines
+  * `:verification` - A domain check that was started; `verifiedAt` says whether it passed
   * `:country` - string
   * `:contact_email` - string
   * `:platform_fee_bps` - integer
@@ -289,8 +289,8 @@ defmodule ClickAmbassador.Models.AccountOrganization do
           tagline: String.t() | nil,
           accent_color: String.t() | nil,
           featured_campaign_id: String.t() | nil,
-          page: term(),
-          verification: term(),
+          page: ClickAmbassador.Models.AccountOrganizationPage.t(),
+          verification: ClickAmbassador.Models.AccountOrganizationVerification.t() | nil,
           country: String.t() | nil,
           contact_email: String.t() | nil,
           platform_fee_bps: integer() | nil,
@@ -321,8 +321,8 @@ defmodule ClickAmbassador.Models.AccountOrganization do
       tagline: map["tagline"],
       accent_color: map["accentColor"],
       featured_campaign_id: map["featuredCampaignId"],
-      page: map["page"],
-      verification: map["verification"],
+      page: ClickAmbassador.Models.AccountOrganizationPage.from_map(map["page"]),
+      verification: ClickAmbassador.Models.AccountOrganizationVerification.from_map(map["verification"]),
       country: map["country"],
       contact_email: map["contactEmail"],
       platform_fee_bps: map["platformFeeBps"],
@@ -332,6 +332,432 @@ defmodule ClickAmbassador.Models.AccountOrganization do
       suspended_at: ClickAmbassador.Decode.datetime(map["suspendedAt"]),
       created_at: ClickAmbassador.Decode.datetime(map["createdAt"]),
       role: map["role"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.AccountOrganizationPage do
+  @moduledoc """
+  The company page's sections, media, theme, sharing settings and brand guidelines
+
+  ## Fields
+
+  * `:sections` - map
+  * `:about` - Plain text. A blank line starts a paragraph; a line starting with `## ` is a heading
+  * `:values` - Why creators work with the company: none, or 3 to 6 cards
+  * `:faq` - list of map
+  * `:gallery` - list of map
+  * `:press` - "As seen on": where the company was written about
+  * `:contact` - list of map
+  * `:featured_campaign_ids` - Campaigns of this organization pinned to the top of the page, in this order,
+    while they are listed
+  * `:stats` - Which computed figures the page shows. Each appears only once there are enough records behind
+    it
+  * `:video_url` - A video in place of the cover: an uploaded MP4 (assets.upload_url), or a YouTube or
+    TikTok link
+  * `:secondary_color` - With the accent colour, shades the band behind the page header
+  * `:logo_dark_url` - The logo shown to visitors whose device uses a dark theme
+  * `:cover_focus` - The point of the cover image that stays in view when it is cropped, in percent from the
+    left and from the top
+  * `:cover_mobile_url` - A cover cropped for phones, shown in place of the cover on screens narrower than
+    640 px
+  * `:theme` - map
+  * `:seo` - map
+  * `:guidelines` - Brand guidelines, shown on the company page and linked from every campaign's brief
+  """
+
+  defstruct [:sections, :about, :values, :faq, :gallery, :press, :contact, :featured_campaign_ids, :stats, :video_url, :secondary_color, :logo_dark_url, :cover_focus, :cover_mobile_url, :theme, :seo, :guidelines]
+
+  @type t :: %__MODULE__{
+          sections: ClickAmbassador.Models.AccountOrganizationPageSections.t() | nil,
+          about: String.t() | nil,
+          values: [ClickAmbassador.Models.AccountOrganizationPageValuesItem.t()] | nil,
+          faq: [ClickAmbassador.Models.AccountOrganizationPageFaqItem.t()] | nil,
+          gallery: [ClickAmbassador.Models.AccountOrganizationPageGalleryItem.t()] | nil,
+          press: [ClickAmbassador.Models.AccountOrganizationPagePressItem.t()] | nil,
+          contact: [ClickAmbassador.Models.AccountOrganizationPageContactItem.t()] | nil,
+          featured_campaign_ids: [String.t()] | nil,
+          stats: [String.t()] | nil,
+          video_url: String.t() | nil,
+          secondary_color: String.t() | nil,
+          logo_dark_url: String.t() | nil,
+          cover_focus: ClickAmbassador.Models.AccountOrganizationPageCoverFocus.t() | nil,
+          cover_mobile_url: String.t() | nil,
+          theme: ClickAmbassador.Models.AccountOrganizationPageTheme.t() | nil,
+          seo: ClickAmbassador.Models.AccountOrganizationPageSeo.t() | nil,
+          guidelines: ClickAmbassador.Models.AccountOrganizationPageGuidelines.t() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      sections: ClickAmbassador.Models.AccountOrganizationPageSections.from_map(map["sections"]),
+      about: map["about"],
+      values: ClickAmbassador.Decode.list(map["values"], &ClickAmbassador.Models.AccountOrganizationPageValuesItem.from_map/1),
+      faq: ClickAmbassador.Decode.list(map["faq"], &ClickAmbassador.Models.AccountOrganizationPageFaqItem.from_map/1),
+      gallery: ClickAmbassador.Decode.list(map["gallery"], &ClickAmbassador.Models.AccountOrganizationPageGalleryItem.from_map/1),
+      press: ClickAmbassador.Decode.list(map["press"], &ClickAmbassador.Models.AccountOrganizationPagePressItem.from_map/1),
+      contact: ClickAmbassador.Decode.list(map["contact"], &ClickAmbassador.Models.AccountOrganizationPageContactItem.from_map/1),
+      featured_campaign_ids: map["featuredCampaignIds"],
+      stats: map["stats"],
+      video_url: map["videoUrl"],
+      secondary_color: map["secondaryColor"],
+      logo_dark_url: map["logoDarkUrl"],
+      cover_focus: ClickAmbassador.Models.AccountOrganizationPageCoverFocus.from_map(map["coverFocus"]),
+      cover_mobile_url: map["coverMobileUrl"],
+      theme: ClickAmbassador.Models.AccountOrganizationPageTheme.from_map(map["theme"]),
+      seo: ClickAmbassador.Models.AccountOrganizationPageSeo.from_map(map["seo"]),
+      guidelines: ClickAmbassador.Models.AccountOrganizationPageGuidelines.from_map(map["guidelines"])
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.AccountOrganizationPageSections do
+  @moduledoc """
+  `AccountOrganizationPageSections` of the API document.
+
+  ## Fields
+
+  * `:order` - Sections in the order the page shows them; ones left out follow in the usual order
+  * `:hidden` - Sections the page leaves out. `campaigns` is always shown
+  """
+
+  defstruct [:order, :hidden]
+
+  @type t :: %__MODULE__{
+          order: [String.t()] | nil,
+          hidden: [String.t()] | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      order: map["order"],
+      hidden: map["hidden"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.AccountOrganizationPageValuesItem do
+  @moduledoc """
+  `AccountOrganizationPageValuesItem` of the API document.
+
+  ## Fields
+
+  * `:icon` - One of: `dollar`, `bolt`, `clock`, `shield`, `heart`, `star`, `users`, `chart`, `message`,
+    `globe`.
+  * `:title` - string
+  * `:text` - string
+  """
+
+  defstruct [:icon, :title, :text]
+
+  @type t :: %__MODULE__{
+          icon: String.t(),
+          title: String.t(),
+          text: String.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      icon: map["icon"],
+      title: map["title"],
+      text: map["text"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.AccountOrganizationPageFaqItem do
+  @moduledoc """
+  `AccountOrganizationPageFaqItem` of the API document.
+
+  ## Fields
+
+  * `:question` - string
+  * `:answer` - string
+  """
+
+  defstruct [:question, :answer]
+
+  @type t :: %__MODULE__{
+          question: String.t(),
+          answer: String.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      question: map["question"],
+      answer: map["answer"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.AccountOrganizationPageGalleryItem do
+  @moduledoc """
+  `AccountOrganizationPageGalleryItem` of the API document.
+
+  ## Fields
+
+  * `:type` - One of: `image`, `video`.
+  * `:url` - An address you host, or the `url` assets.upload_url returned. A video: an uploaded file, or a
+    YouTube or TikTok link
+  * `:caption` - string
+  """
+
+  defstruct [:type, :url, :caption]
+
+  @type t :: %__MODULE__{
+          type: String.t() | nil,
+          url: String.t(),
+          caption: String.t() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      type: map["type"],
+      url: map["url"],
+      caption: map["caption"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.AccountOrganizationPagePressItem do
+  @moduledoc """
+  `AccountOrganizationPagePressItem` of the API document.
+
+  ## Fields
+
+  * `:name` - string
+  * `:url` - string
+  * `:logo_url` - string
+  """
+
+  defstruct [:name, :url, :logo_url]
+
+  @type t :: %__MODULE__{
+          name: String.t(),
+          url: String.t(),
+          logo_url: String.t() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      name: map["name"],
+      url: map["url"],
+      logo_url: map["logoUrl"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.AccountOrganizationPageContactItem do
+  @moduledoc """
+  `AccountOrganizationPageContactItem` of the API document.
+
+  ## Fields
+
+  * `:label` - Like Email or Discord
+  * `:value` - An email address or a link
+  """
+
+  defstruct [:label, :value]
+
+  @type t :: %__MODULE__{
+          label: String.t(),
+          value: term()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      label: map["label"],
+      value: map["value"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.AccountOrganizationPageCoverFocus do
+  @moduledoc """
+  The point of the cover image that stays in view when it is cropped, in percent from the left and from the
+  top
+
+  ## Fields
+
+  * `:x` - integer
+  * `:y` - integer
+  """
+
+  defstruct [:x, :y]
+
+  @type t :: %__MODULE__{
+          x: integer(),
+          y: integer()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      x: map["x"],
+      y: map["y"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.AccountOrganizationPageTheme do
+  @moduledoc """
+  `AccountOrganizationPageTheme` of the API document.
+
+  ## Fields
+
+  * `:buttons` - Corners of the page's buttons: rounded, pill or square One of: `rounded`, `pill`, `square`.
+  * `:headings` - How the page's headings are set in the one font the site ships: heavy (extra bold), medium
+    (semibold) or caps (capitals) One of: `heavy`, `medium`, `caps`.
+  """
+
+  defstruct [:buttons, :headings]
+
+  @type t :: %__MODULE__{
+          buttons: String.t() | nil,
+          headings: String.t() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      buttons: map["buttons"],
+      headings: map["headings"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.AccountOrganizationPageSeo do
+  @moduledoc """
+  `AccountOrganizationPageSeo` of the API document.
+
+  ## Fields
+
+  * `:title` - string
+  * `:description` - string
+  * `:image_url` - The picture a shared link shows; the cover otherwise
+  * `:noindex` - Asks search engines not to list the company page
+  """
+
+  defstruct [:title, :description, :image_url, :noindex]
+
+  @type t :: %__MODULE__{
+          title: String.t() | nil,
+          description: String.t() | nil,
+          image_url: String.t() | nil,
+          noindex: boolean() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      title: map["title"],
+      description: map["description"],
+      image_url: map["imageUrl"],
+      noindex: map["noindex"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.AccountOrganizationPageGuidelines do
+  @moduledoc """
+  Brand guidelines, shown on the company page and linked from every campaign's brief
+
+  ## Fields
+
+  * `:dos` - list of string
+  * `:donts` - list of string
+  * `:approved_claims` - list of string
+  * `:banned_claims` - list of string
+  """
+
+  defstruct [:dos, :donts, :approved_claims, :banned_claims]
+
+  @type t :: %__MODULE__{
+          dos: [String.t()] | nil,
+          donts: [String.t()] | nil,
+          approved_claims: [String.t()] | nil,
+          banned_claims: [String.t()] | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      dos: map["dos"],
+      donts: map["donts"],
+      approved_claims: map["approvedClaims"],
+      banned_claims: map["bannedClaims"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.AccountOrganizationVerification do
+  @moduledoc """
+  A domain check that was started; `verifiedAt` says whether it passed
+
+  ## Fields
+
+  * `:method` - One of: `dns`.
+  * `:domain` - string
+  * `:token` - string
+  """
+
+  defstruct [:method, :domain, :token]
+
+  @type t :: %__MODULE__{
+          method: String.t() | nil,
+          domain: String.t() | nil,
+          token: String.t() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      method: map["method"],
+      domain: map["domain"],
+      token: map["token"]
     }
   end
 end
@@ -541,15 +967,18 @@ defmodule ClickAmbassador.Models.Campaign do
     `completed`, `cancelled`, `archived`.
   * `:sandbox` - boolean
   * `:access_mode` - One of: `public`, `application`, `invite_only`.
+  * `:listed` - boolean
   * `:starts_at` - DateTime or ISO 8601 string
   * `:ends_at` - DateTime or ISO 8601 string
   * `:platforms` - list of string
   * `:industry` - string
-  * `:eligibility` - map of any JSON value
-  * `:config` - Compensation and program settings. A connected program's credentials are reduced to their
-    kind; secrets never leave the server
-  * `:brief` - map of any JSON value
-  * `:presentation` - map of any JSON value
+  * `:eligibility` - Who may join. Every field is optional; an empty object lets anyone in
+  * `:config` - Compensation and program settings, by campaign type. A connected program's credentials are
+    reduced to their kind; secrets never leave the server A clipping campaign: paid per 1,000 verified views
+    An ambassador campaign: paid per referred conversion
+  * `:brief` - The creative brief creators work from. Publishing needs `objective`
+  * `:presentation` - The listing: cover, gallery, highlights, FAQ, application questions and perks
+    (campaigns.listing.update)
   * `:currency` - string
   * `:budget_cents` - integer
   * `:earned_cents` - integer
@@ -566,7 +995,7 @@ defmodule ClickAmbassador.Models.Campaign do
   * `:created_at` - DateTime or ISO 8601 string
   """
 
-  defstruct [:id, :org_id, :brand_id, :type, :name, :description, :status, :sandbox, :access_mode, :starts_at, :ends_at, :platforms, :industry, :eligibility, :config, :brief, :presentation, :currency, :budget_cents, :earned_cents, :paid_cents, :moderation_note, :paused_reason, :paused_by, :created_by, :published_at, :terms_version, :created_at]
+  defstruct [:id, :org_id, :brand_id, :type, :name, :description, :status, :sandbox, :access_mode, :listed, :starts_at, :ends_at, :platforms, :industry, :eligibility, :config, :brief, :presentation, :currency, :budget_cents, :earned_cents, :paid_cents, :moderation_note, :paused_reason, :paused_by, :created_by, :published_at, :terms_version, :created_at]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -578,14 +1007,15 @@ defmodule ClickAmbassador.Models.Campaign do
           status: String.t(),
           sandbox: boolean(),
           access_mode: String.t(),
+          listed: boolean(),
           starts_at: DateTime.t() | nil,
           ends_at: DateTime.t() | nil,
           platforms: [String.t()],
           industry: String.t() | nil,
-          eligibility: %{optional(String.t()) => term()},
-          config: %{optional(String.t()) => term()},
-          brief: %{optional(String.t()) => term()},
-          presentation: %{optional(String.t()) => term()},
+          eligibility: ClickAmbassador.Models.CampaignEligibility.t(),
+          config: term(),
+          brief: ClickAmbassador.Models.CampaignBrief.t(),
+          presentation: ClickAmbassador.Models.CampaignPresentation.t(),
           currency: String.t(),
           budget_cents: integer(),
           earned_cents: integer(),
@@ -614,14 +1044,15 @@ defmodule ClickAmbassador.Models.Campaign do
       status: map["status"],
       sandbox: map["sandbox"],
       access_mode: map["accessMode"],
+      listed: map["listed"],
       starts_at: ClickAmbassador.Decode.datetime(map["startsAt"]),
       ends_at: ClickAmbassador.Decode.datetime(map["endsAt"]),
       platforms: map["platforms"],
       industry: map["industry"],
-      eligibility: map["eligibility"],
+      eligibility: ClickAmbassador.Models.CampaignEligibility.from_map(map["eligibility"]),
       config: map["config"],
-      brief: map["brief"],
-      presentation: map["presentation"],
+      brief: ClickAmbassador.Models.CampaignBrief.from_map(map["brief"]),
+      presentation: ClickAmbassador.Models.CampaignPresentation.from_map(map["presentation"]),
       currency: map["currency"],
       budget_cents: map["budgetCents"],
       earned_cents: map["earnedCents"],
@@ -633,6 +1064,358 @@ defmodule ClickAmbassador.Models.Campaign do
       published_at: ClickAmbassador.Decode.datetime(map["publishedAt"]),
       terms_version: map["termsVersion"],
       created_at: ClickAmbassador.Decode.datetime(map["createdAt"])
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignEligibility do
+  @moduledoc """
+  Who may join. Every field is optional; an empty object lets anyone in
+
+  ## Fields
+
+  * `:countries` - ISO 3166-1 alpha-2 codes creators must be in; empty means worldwide
+  * `:platforms` - Platforms a creator needs a connected account on; empty means the campaign's platforms
+  * `:min_followers` - Followers needed on one connected account; 0, null or absent means no minimum
+  * `:categories` - Category slugs from public.categories.list the creator must work in; empty means any
+  * `:require_verified_account` - Only creators with a verified social account
+  * `:require_approval` - Public campaigns: hold joiners until a member approves them
+  * `:auto_approve` - Application campaigns: accept eligible applicants without review
+  * `:max_active_creators` - The most creators the campaign holds at once (accepted or suspended). A creator
+    who would get in while it is full is `waitlisted`, and the one waiting longest takes the next seat that
+    frees; null or absent: no limit
+  """
+
+  defstruct [:countries, :platforms, :min_followers, :categories, :require_verified_account, :require_approval, :auto_approve, :max_active_creators]
+
+  @type t :: %__MODULE__{
+          countries: [String.t()] | nil,
+          platforms: [String.t()] | nil,
+          min_followers: integer() | nil,
+          categories: [String.t()] | nil,
+          require_verified_account: boolean() | nil,
+          require_approval: boolean() | nil,
+          auto_approve: boolean() | nil,
+          max_active_creators: integer() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      countries: map["countries"],
+      platforms: map["platforms"],
+      min_followers: map["minFollowers"],
+      categories: map["categories"],
+      require_verified_account: map["requireVerifiedAccount"],
+      require_approval: map["requireApproval"],
+      auto_approve: map["autoApprove"],
+      max_active_creators: map["maxActiveCreators"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignBrief do
+  @moduledoc """
+  The creative brief creators work from. Publishing needs `objective`
+
+  ## Fields
+
+  * `:objective` - Required to publish. What the content should achieve
+  * `:messaging` - Key points to get across
+  * `:required_mentions` - Accounts or names every publication must mention
+  * `:spoken_mentions` - Names that must be said out loud in the video, checked against what is heard in a
+    draft
+  * `:hashtags` - Hashtags every publication must carry
+  * `:prohibited_claims` - Things creators must not say
+  * `:angles` - Content angles creators pick from when they send a draft or a clip, each with its own hooks,
+    beats, examples and optionally its own rate. A plain string is an angle of that name and nothing more
+  * `:length_guidance` - How long a clip should be, like 15 to 45 seconds
+  * `:min_seconds` - Shortest clip accepted, in seconds; drafts are checked against it
+  * `:max_seconds` - Longest clip accepted, in seconds; drafts are checked against it
+  * `:aspect_ratio` - The frame a clip must have; drafts are checked against it One of: `9:16`, `16:9`,
+    `1:1`, `4:5`.
+  * `:editing_requirements` - Captions, format, watermark and similar rules
+  * `:platform_notes` - A note per platform, keyed by platform name
+  * `:disclosure` - The ad disclosure creators must use, like #ad
+  * `:publication_instructions` - How and when to post
+  * `:example_urls` - Links to content that shows the style wanted
+  """
+
+  defstruct [:objective, :messaging, :required_mentions, :spoken_mentions, :hashtags, :prohibited_claims, :angles, :length_guidance, :min_seconds, :max_seconds, :aspect_ratio, :editing_requirements, :platform_notes, :disclosure, :publication_instructions, :example_urls]
+
+  @type t :: %__MODULE__{
+          objective: String.t() | nil,
+          messaging: String.t() | nil,
+          required_mentions: [String.t()] | nil,
+          spoken_mentions: [String.t()] | nil,
+          hashtags: [String.t()] | nil,
+          prohibited_claims: [String.t()] | nil,
+          angles: [term()] | nil,
+          length_guidance: String.t() | nil,
+          min_seconds: integer() | nil,
+          max_seconds: integer() | nil,
+          aspect_ratio: String.t() | nil,
+          editing_requirements: String.t() | nil,
+          platform_notes: %{optional(String.t()) => String.t()} | nil,
+          disclosure: String.t() | nil,
+          publication_instructions: String.t() | nil,
+          example_urls: [String.t()] | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      objective: map["objective"],
+      messaging: map["messaging"],
+      required_mentions: map["requiredMentions"],
+      spoken_mentions: map["spokenMentions"],
+      hashtags: map["hashtags"],
+      prohibited_claims: map["prohibitedClaims"],
+      angles: map["angles"],
+      length_guidance: map["lengthGuidance"],
+      min_seconds: map["minSeconds"],
+      max_seconds: map["maxSeconds"],
+      aspect_ratio: map["aspectRatio"],
+      editing_requirements: map["editingRequirements"],
+      platform_notes: map["platformNotes"],
+      disclosure: map["disclosure"],
+      publication_instructions: map["publicationInstructions"],
+      example_urls: map["exampleUrls"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignPresentation do
+  @moduledoc """
+  The listing: cover, gallery, highlights, FAQ, application questions and perks (campaigns.listing.update)
+
+  ## Fields
+
+  * `:sections` - map
+  * `:language` - The language the listing's own text is written in
+  * `:headline` - The listing's title on cards and the campaign page, in place of the campaign name
+  * `:summary` - The listing's description on cards and the campaign page, in place of the campaign
+    description
+  * `:translations` - The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`,
+    `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's
+    browser languages, the creator workspace from the creator's languages; nothing is translated by machine
+  * `:cover_url` - string
+  * `:gallery` - Pictures and videos of the listing. Each is an image address, or {url, type, caption}: an
+    address you host or the `url` assets.upload_url returned; a video is an uploaded file or a YouTube or
+    TikTok link
+  * `:live_stats` - Counts the listing shows, computed from records: creators (accepted creators), clips
+    (verified publications), paid (paid out to creators). Each appears once it is above zero
+  * `:highlights` - list of string
+  * `:faq` - list of map
+  * `:questions` - list of map
+  * `:welcome_message` - string
+  * `:perks` - list of string
+  """
+
+  defstruct [:sections, :language, :headline, :summary, :translations, :cover_url, :gallery, :live_stats, :highlights, :faq, :questions, :welcome_message, :perks]
+
+  @type t :: %__MODULE__{
+          sections: ClickAmbassador.Models.CampaignPresentationSections.t() | nil,
+          language: String.t() | nil,
+          headline: String.t() | nil,
+          summary: String.t() | nil,
+          translations: %{optional(String.t()) => ClickAmbassador.Models.CampaignPresentationTranslationsValue.t()} | nil,
+          cover_url: String.t() | nil,
+          gallery: [term()] | nil,
+          live_stats: [String.t()] | nil,
+          highlights: [String.t()] | nil,
+          faq: [ClickAmbassador.Models.CampaignPresentationFaqItem.t()] | nil,
+          questions: [ClickAmbassador.Models.CampaignPresentationQuestionsItem.t()] | nil,
+          welcome_message: String.t() | nil,
+          perks: [String.t()] | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      sections: ClickAmbassador.Models.CampaignPresentationSections.from_map(map["sections"]),
+      language: map["language"],
+      headline: map["headline"],
+      summary: map["summary"],
+      translations: ClickAmbassador.Decode.map(map["translations"], &ClickAmbassador.Models.CampaignPresentationTranslationsValue.from_map/1),
+      cover_url: map["coverUrl"],
+      gallery: map["gallery"],
+      live_stats: map["liveStats"],
+      highlights: map["highlights"],
+      faq: ClickAmbassador.Decode.list(map["faq"], &ClickAmbassador.Models.CampaignPresentationFaqItem.from_map/1),
+      questions: ClickAmbassador.Decode.list(map["questions"], &ClickAmbassador.Models.CampaignPresentationQuestionsItem.from_map/1),
+      welcome_message: map["welcomeMessage"],
+      perks: map["perks"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignPresentationSections do
+  @moduledoc """
+  `CampaignPresentationSections` of the API document.
+
+  ## Fields
+
+  * `:order` - Sections in the order the listing shows them; ones left out follow in the usual order
+  * `:hidden` - Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`:
+    example clips, the campaign's most viewed verified clips of creators who agreed to be shown
+  """
+
+  defstruct [:order, :hidden]
+
+  @type t :: %__MODULE__{
+          order: [String.t()] | nil,
+          hidden: [String.t()] | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      order: map["order"],
+      hidden: map["hidden"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignPresentationTranslationsValue do
+  @moduledoc """
+  `CampaignPresentationTranslationsValue` of the API document.
+
+  ## Fields
+
+  * `:headline` - The listing's title, in place of the campaign name
+  * `:summary` - In place of the campaign description
+  * `:highlights` - list of string
+  * `:faq` - list of map
+  """
+
+  defstruct [:headline, :summary, :highlights, :faq]
+
+  @type t :: %__MODULE__{
+          headline: String.t() | nil,
+          summary: String.t() | nil,
+          highlights: [String.t()] | nil,
+          faq: [ClickAmbassador.Models.CampaignPresentationTranslationsValueFaqItem.t()] | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      headline: map["headline"],
+      summary: map["summary"],
+      highlights: map["highlights"],
+      faq: ClickAmbassador.Decode.list(map["faq"], &ClickAmbassador.Models.CampaignPresentationTranslationsValueFaqItem.from_map/1)
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignPresentationTranslationsValueFaqItem do
+  @moduledoc """
+  `CampaignPresentationTranslationsValueFaqItem` of the API document.
+
+  ## Fields
+
+  * `:question` - string
+  * `:answer` - string
+  """
+
+  defstruct [:question, :answer]
+
+  @type t :: %__MODULE__{
+          question: String.t(),
+          answer: String.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      question: map["question"],
+      answer: map["answer"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignPresentationFaqItem do
+  @moduledoc """
+  `CampaignPresentationFaqItem` of the API document.
+
+  ## Fields
+
+  * `:question` - string
+  * `:answer` - string
+  """
+
+  defstruct [:question, :answer]
+
+  @type t :: %__MODULE__{
+          question: String.t(),
+          answer: String.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      question: map["question"],
+      answer: map["answer"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignPresentationQuestionsItem do
+  @moduledoc """
+  `CampaignPresentationQuestionsItem` of the API document.
+
+  ## Fields
+
+  * `:id` - string
+  * `:label` - string
+  * `:type` - One of: `short_text`, `long_text`, `single_choice`, `link`, `file`.
+  * `:options` - list of string
+  * `:required` - boolean
+  """
+
+  defstruct [:id, :label, :type, :options, :required]
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          label: String.t(),
+          type: String.t(),
+          options: [String.t()] | nil,
+          required: boolean() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      id: map["id"],
+      label: map["label"],
+      type: map["type"],
+      options: map["options"],
+      required: map["required"]
     }
   end
 end
@@ -723,7 +1506,8 @@ defmodule ClickAmbassador.Models.CampaignDiffChangesItem do
 
   ## Fields
 
-  * `:path` - `name`, or `config.cpmCents` for a field of an object
+  * `:path` - `name`, or `config.cpmCents` for a field of an object; deeper with `partial`, like
+    `config.cpmCentsByPlatform.tiktok`
   * `:from` - On the campaign now; null when absent
   * `:to` - In the document; null when absent
   * `:via` - One of: `campaigns.update`, `campaigns.terms.update`, `campaigns.listing.update`,
@@ -885,7 +1669,8 @@ defmodule ClickAmbassador.Models.CampaignTermsVersion do
   * `:id` - string
   * `:campaign_id` - string
   * `:version` - integer
-  * `:config` - The whole campaign config as of this version
+  * `:config` - The whole campaign config as of this version A clipping campaign: paid per 1,000 verified
+    views An ambassador campaign: paid per referred conversion
   * `:kind` - `initial`: the terms the campaign was published with. `edit`: changed while nobody had joined.
     `raise`: better for creators, in force at once. `cut`: in force after its notice period One of: `initial`,
     `edit`, `raise`, `cut`.
@@ -902,7 +1687,7 @@ defmodule ClickAmbassador.Models.CampaignTermsVersion do
           id: String.t(),
           campaign_id: String.t(),
           version: integer(),
-          config: %{optional(String.t()) => term()},
+          config: term(),
           kind: String.t(),
           changes: %{optional(String.t()) => ClickAmbassador.Models.CampaignTermsVersionChangesValue.t()},
           effective_at: DateTime.t(),
@@ -968,6 +1753,9 @@ defmodule ClickAmbassador.Models.CampaignListing do
 
   * `:sections` - map
   * `:language` - The language the listing's own text is written in
+  * `:headline` - The listing's title on cards and the campaign page, in place of the campaign name
+  * `:summary` - The listing's description on cards and the campaign page, in place of the campaign
+    description
   * `:translations` - The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`,
     `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's
     browser languages, the creator workspace from the creator's languages; nothing is translated by machine
@@ -984,11 +1772,13 @@ defmodule ClickAmbassador.Models.CampaignListing do
   * `:perks` - list of string
   """
 
-  defstruct [:sections, :language, :translations, :cover_url, :gallery, :live_stats, :highlights, :faq, :questions, :welcome_message, :perks]
+  defstruct [:sections, :language, :headline, :summary, :translations, :cover_url, :gallery, :live_stats, :highlights, :faq, :questions, :welcome_message, :perks]
 
   @type t :: %__MODULE__{
           sections: ClickAmbassador.Models.CampaignListingSections.t(),
           language: String.t(),
+          headline: String.t() | nil,
+          summary: String.t() | nil,
           translations: %{optional(String.t()) => ClickAmbassador.Models.CampaignListingTranslationsValue.t()},
           cover_url: String.t() | nil,
           gallery: [term()],
@@ -1008,6 +1798,8 @@ defmodule ClickAmbassador.Models.CampaignListing do
     %__MODULE__{
       sections: ClickAmbassador.Models.CampaignListingSections.from_map(map["sections"]),
       language: map["language"],
+      headline: map["headline"],
+      summary: map["summary"],
       translations: ClickAmbassador.Decode.map(map["translations"], &ClickAmbassador.Models.CampaignListingTranslationsValue.from_map/1),
       cover_url: map["coverUrl"],
       gallery: map["gallery"],
@@ -3942,14 +4734,17 @@ defmodule ClickAmbassador.Models.ReportingSettings do
   * `:digest` - The daily digest; null when off. The webhook address is never returned
   * `:export_bucket` - The organization's own bucket for the weekly data push; null when none. The secret
     key is never returned
+  * `:export_bigquery` - The organization's BigQuery dataset for the weekly load; null when none. The
+    service account's key is never returned
   """
 
-  defstruct [:report, :digest, :export_bucket]
+  defstruct [:report, :digest, :export_bucket, :export_bigquery]
 
   @type t :: %__MODULE__{
           report: ClickAmbassador.Models.ReportingSettingsReport.t() | nil,
           digest: ClickAmbassador.Models.ReportingSettingsDigest.t() | nil,
-          export_bucket: ClickAmbassador.Models.ReportingSettingsExportBucket.t() | nil
+          export_bucket: ClickAmbassador.Models.ReportingSettingsExportBucket.t() | nil,
+          export_bigquery: ClickAmbassador.Models.ReportingSettingsExportBigquery.t() | nil
         }
 
   @doc false
@@ -3960,7 +4755,8 @@ defmodule ClickAmbassador.Models.ReportingSettings do
     %__MODULE__{
       report: ClickAmbassador.Models.ReportingSettingsReport.from_map(map["report"]),
       digest: ClickAmbassador.Models.ReportingSettingsDigest.from_map(map["digest"]),
-      export_bucket: ClickAmbassador.Models.ReportingSettingsExportBucket.from_map(map["exportBucket"])
+      export_bucket: ClickAmbassador.Models.ReportingSettingsExportBucket.from_map(map["exportBucket"]),
+      export_bigquery: ClickAmbassador.Models.ReportingSettingsExportBigquery.from_map(map["exportBigquery"])
     }
   end
 end
@@ -4073,6 +4869,44 @@ defmodule ClickAmbassador.Models.ReportingSettingsExportBucket do
   end
 end
 
+defmodule ClickAmbassador.Models.ReportingSettingsExportBigquery do
+  @moduledoc """
+  `ReportingSettingsExportBigquery` of the API document.
+
+  ## Fields
+
+  * `:project_id` - string
+  * `:dataset` - string
+  * `:client_email` - The service account that loads the data
+  * `:last_pushed_week` - The Monday of the last week loaded
+  * `:last_error` - Why the last load failed; null after a success
+  """
+
+  defstruct [:project_id, :dataset, :client_email, :last_pushed_week, :last_error]
+
+  @type t :: %__MODULE__{
+          project_id: String.t(),
+          dataset: String.t(),
+          client_email: String.t(),
+          last_pushed_week: String.t() | nil,
+          last_error: String.t() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      project_id: map["projectId"],
+      dataset: map["dataset"],
+      client_email: map["clientEmail"],
+      last_pushed_week: map["lastPushedWeek"],
+      last_error: map["lastError"]
+    }
+  end
+end
+
 defmodule ClickAmbassador.Models.DatasetExport do
   @moduledoc """
   `DatasetExport` of the API document.
@@ -4110,13 +4944,15 @@ defmodule ClickAmbassador.Models.ExportResult do
 
   * `:files` - For `link`
   * `:pushed` - For `bucket`
+  * `:loaded` - For `bigquery`
   """
 
-  defstruct [:files, :pushed]
+  defstruct [:files, :pushed, :loaded]
 
   @type t :: %__MODULE__{
           files: [ClickAmbassador.Models.ExportResultFilesItem.t()] | nil,
-          pushed: ClickAmbassador.Models.ExportResultPushed.t() | nil
+          pushed: ClickAmbassador.Models.ExportResultPushed.t() | nil,
+          loaded: ClickAmbassador.Models.ExportResultLoaded.t() | nil
         }
 
   @doc false
@@ -4126,7 +4962,8 @@ defmodule ClickAmbassador.Models.ExportResult do
   def from_map(%{} = map) do
     %__MODULE__{
       files: ClickAmbassador.Decode.list(map["files"], &ClickAmbassador.Models.ExportResultFilesItem.from_map/1),
-      pushed: ClickAmbassador.Models.ExportResultPushed.from_map(map["pushed"])
+      pushed: ClickAmbassador.Models.ExportResultPushed.from_map(map["pushed"]),
+      loaded: ClickAmbassador.Models.ExportResultLoaded.from_map(map["loaded"])
     }
   end
 end
@@ -4188,6 +5025,70 @@ defmodule ClickAmbassador.Models.ExportResultPushed do
     %__MODULE__{
       bucket: map["bucket"],
       keys: map["keys"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.ExportResultLoaded do
+  @moduledoc """
+  For `bigquery`
+
+  ## Fields
+
+  * `:project_id` - string
+  * `:dataset` - string
+  * `:tables` - One per dataset that has rows; a dataset without rows is not loaded
+  """
+
+  defstruct [:project_id, :dataset, :tables]
+
+  @type t :: %__MODULE__{
+          project_id: String.t(),
+          dataset: String.t(),
+          tables: [ClickAmbassador.Models.ExportResultLoadedTablesItem.t()]
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      project_id: map["projectId"],
+      dataset: map["dataset"],
+      tables: ClickAmbassador.Decode.list(map["tables"], &ClickAmbassador.Models.ExportResultLoadedTablesItem.from_map/1)
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.ExportResultLoadedTablesItem do
+  @moduledoc """
+  `ExportResultLoadedTablesItem` of the API document.
+
+  ## Fields
+
+  * `:table` - One of: `publications`, `earnings`, `participations`, `conversions`.
+  * `:job_id` - The BigQuery load job
+  * `:state` - The job's state when read once after it was started: PENDING, RUNNING or DONE
+  """
+
+  defstruct [:table, :job_id, :state]
+
+  @type t :: %__MODULE__{
+          table: String.t(),
+          job_id: String.t(),
+          state: String.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      table: map["table"],
+      job_id: map["jobId"],
+      state: map["state"]
     }
   end
 end
@@ -4260,8 +5161,9 @@ defmodule ClickAmbassador.Models.CreatorSearchResultAudience do
   ## Fields
 
   * `:countries` - Percent of the audience per country, five at most
-  * `:verified` - Present when the figures were read from that platform's own analytics of the creator's
-    connected account; absent: stated by the creator Always `youtube`.
+  * `:verified` - Present when the figures were checked: `manual` by Click Ambassador against the creator's
+    own platform analytics, `youtube` read from YouTube channel analytics earlier. Absent on self-reported
+    figures. One of: `youtube`, `manual`.
   * `:as_of` - With `verified`: the day (YYYY-MM-DD) the figures were read; they are read again every week
   * `:age_group` - The largest age group One of: `13-17`, `18-24`, `25-34`, `35-44`, `45+`.
   * `:female_percent` - integer
@@ -7724,8 +8626,9 @@ defmodule ClickAmbassador.Models.CreatorProfileAudience do
   ## Fields
 
   * `:countries` - Percent of the audience per country, five at most
-  * `:verified` - Present when the figures were read from that platform's own analytics of the creator's
-    connected account; absent: stated by the creator Always `youtube`.
+  * `:verified` - Present when the figures were checked: `manual` by Click Ambassador against the creator's
+    own platform analytics, `youtube` read from YouTube channel analytics earlier. Absent on self-reported
+    figures. One of: `youtube`, `manual`.
   * `:as_of` - With `verified`: the day (YYYY-MM-DD) the figures were read; they are read again every week
   * `:age_group` - The largest age group One of: `13-17`, `18-24`, `25-34`, `35-44`, `45+`.
   * `:female_percent` - integer
@@ -7830,14 +8733,11 @@ defmodule ClickAmbassador.Models.CreatorSocialAccount do
   * `:ownership_proof` - One of: `none`, `oauth`, `bio_code`, `manual`, `dm_code`.
   * `:verification_code` - The code to paste into the account's public bio, once verification was started
   * `:verify_again_by` - A proof by code lasts 90 days: after this the account is unverified until proven
-    again. Null for sign-in and unverified accounts
-  * `:message_code_sent_at` - When a code was last sent to the account by direct message; null when none is
-    waiting
+    again. Null for unverified accounts
   * `:created_at` - DateTime or ISO 8601 string
-  * `:oauth_connected` - The creator signed in with the platform, so its own numbers can be read
   """
 
-  defstruct [:id, :platform, :handle, :profile_url, :followers, :followers_verified, :ownership_verified, :ownership_proof, :verification_code, :verify_again_by, :message_code_sent_at, :created_at, :oauth_connected]
+  defstruct [:id, :platform, :handle, :profile_url, :followers, :followers_verified, :ownership_verified, :ownership_proof, :verification_code, :verify_again_by, :created_at]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -7850,9 +8750,7 @@ defmodule ClickAmbassador.Models.CreatorSocialAccount do
           ownership_proof: String.t(),
           verification_code: String.t() | nil,
           verify_again_by: DateTime.t() | nil,
-          message_code_sent_at: DateTime.t() | nil,
-          created_at: DateTime.t(),
-          oauth_connected: boolean()
+          created_at: DateTime.t()
         }
 
   @doc false
@@ -7871,9 +8769,7 @@ defmodule ClickAmbassador.Models.CreatorSocialAccount do
       ownership_proof: map["ownershipProof"],
       verification_code: map["verificationCode"],
       verify_again_by: ClickAmbassador.Decode.datetime(map["verifyAgainBy"]),
-      message_code_sent_at: ClickAmbassador.Decode.datetime(map["messageCodeSentAt"]),
-      created_at: ClickAmbassador.Decode.datetime(map["createdAt"]),
-      oauth_connected: map["oauthConnected"]
+      created_at: ClickAmbassador.Decode.datetime(map["createdAt"])
     }
   end
 end
@@ -9004,6 +9900,7 @@ defmodule ClickAmbassador.Models.CreatorCampaignOffer do
   * `:presentation` - Cover, gallery, highlights, FAQ, application questions and perks
   * `:stats` - Counts the business chose to show (`presentation.liveStats`): accepted creators, verified
     clips, cents paid out to creators. Each null when switched off or still zero
+  * `:listed` - False: the business keeps the campaign out of lists and search; it opens by its id only
   * `:locale` - The translation applied to `name`, `description`, `presentation.highlights` and
     `presentation.faq` (see the `locale` query parameter); null: as the business first wrote them
   * `:example_clips` - The campaign's most viewed verified clips, only of creators who agreed to have their
@@ -9012,7 +9909,7 @@ defmodule ClickAmbassador.Models.CreatorCampaignOffer do
   * `:eligibility_check` - map
   """
 
-  defstruct [:id, :name, :description, :type, :status, :access_mode, :platforms, :industry, :starts_at, :ends_at, :org_name, :org_verified, :brand, :headline, :summary, :cover_url, :currency, :company, :brief, :eligibility, :terms, :upcoming_terms, :presentation, :stats, :locale, :example_clips, :participation, :eligibility_check]
+  defstruct [:id, :name, :description, :type, :status, :access_mode, :platforms, :industry, :starts_at, :ends_at, :org_name, :org_verified, :brand, :headline, :summary, :cover_url, :currency, :company, :brief, :eligibility, :terms, :upcoming_terms, :presentation, :stats, :listed, :locale, :example_clips, :participation, :eligibility_check]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -9039,6 +9936,7 @@ defmodule ClickAmbassador.Models.CreatorCampaignOffer do
           upcoming_terms: ClickAmbassador.Models.CreatorCampaignOfferUpcomingTerms.t() | nil,
           presentation: ClickAmbassador.Models.CreatorCampaignOfferPresentation.t(),
           stats: ClickAmbassador.Models.CreatorCampaignOfferStats.t() | nil,
+          listed: boolean(),
           locale: String.t() | nil,
           example_clips: [ClickAmbassador.Models.CreatorCampaignOfferExampleClipsItem.t()] | nil,
           participation: ClickAmbassador.Models.CreatorParticipation.t() | nil,
@@ -9075,6 +9973,7 @@ defmodule ClickAmbassador.Models.CreatorCampaignOffer do
       upcoming_terms: ClickAmbassador.Models.CreatorCampaignOfferUpcomingTerms.from_map(map["upcomingTerms"]),
       presentation: ClickAmbassador.Models.CreatorCampaignOfferPresentation.from_map(map["presentation"]),
       stats: ClickAmbassador.Models.CreatorCampaignOfferStats.from_map(map["stats"]),
+      listed: map["listed"],
       locale: map["locale"],
       example_clips: ClickAmbassador.Decode.list(map["exampleClips"], &ClickAmbassador.Models.CreatorCampaignOfferExampleClipsItem.from_map/1),
       participation: ClickAmbassador.Models.CreatorParticipation.from_map(map["participation"]),
@@ -9365,6 +10264,9 @@ defmodule ClickAmbassador.Models.CreatorCampaignOfferPresentation do
 
   * `:sections` - map
   * `:language` - The language the listing's own text is written in
+  * `:headline` - The listing's title on cards and the campaign page, in place of the campaign name
+  * `:summary` - The listing's description on cards and the campaign page, in place of the campaign
+    description
   * `:translations` - The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`,
     `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's
     browser languages, the creator workspace from the creator's languages; nothing is translated by machine
@@ -9380,11 +10282,13 @@ defmodule ClickAmbassador.Models.CreatorCampaignOfferPresentation do
   * `:perks` - list of string
   """
 
-  defstruct [:sections, :language, :translations, :cover_url, :gallery, :live_stats, :highlights, :faq, :questions, :perks]
+  defstruct [:sections, :language, :headline, :summary, :translations, :cover_url, :gallery, :live_stats, :highlights, :faq, :questions, :perks]
 
   @type t :: %__MODULE__{
           sections: ClickAmbassador.Models.CreatorCampaignOfferPresentationSections.t(),
           language: String.t(),
+          headline: String.t() | nil,
+          summary: String.t() | nil,
           translations: %{optional(String.t()) => ClickAmbassador.Models.CreatorCampaignOfferPresentationTranslationsValue.t()},
           cover_url: String.t() | nil,
           gallery: [term()],
@@ -9403,6 +10307,8 @@ defmodule ClickAmbassador.Models.CreatorCampaignOfferPresentation do
     %__MODULE__{
       sections: ClickAmbassador.Models.CreatorCampaignOfferPresentationSections.from_map(map["sections"]),
       language: map["language"],
+      headline: map["headline"],
+      summary: map["summary"],
       translations: ClickAmbassador.Decode.map(map["translations"], &ClickAmbassador.Models.CreatorCampaignOfferPresentationTranslationsValue.from_map/1),
       cover_url: map["coverUrl"],
       gallery: map["gallery"],
@@ -12422,13 +13328,14 @@ defmodule ClickAmbassador.Models.PublicCampaign do
   * `:presentation` - Cover, gallery, highlights, FAQ, application questions and perks
   * `:stats` - Counts the business chose to show (`presentation.liveStats`): accepted creators, verified
     clips, cents paid out to creators. Each null when switched off or still zero
+  * `:listed` - False: the business keeps the campaign out of lists and search; it opens by its id only
   * `:locale` - The translation applied to `name`, `description`, `presentation.highlights` and
     `presentation.faq` (see the `locale` query parameter); null: as the business first wrote them
   * `:example_clips` - The campaign's most viewed verified clips, only of creators who agreed to have their
     work shown; each with the range of what it earned. Empty when the listing hides its `clips` section
   """
 
-  defstruct [:id, :name, :description, :type, :status, :access_mode, :platforms, :industry, :starts_at, :ends_at, :org_name, :org_verified, :brand, :headline, :summary, :cover_url, :currency, :company, :brief, :eligibility, :terms, :upcoming_terms, :presentation, :stats, :locale, :example_clips]
+  defstruct [:id, :name, :description, :type, :status, :access_mode, :platforms, :industry, :starts_at, :ends_at, :org_name, :org_verified, :brand, :headline, :summary, :cover_url, :currency, :company, :brief, :eligibility, :terms, :upcoming_terms, :presentation, :stats, :listed, :locale, :example_clips]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -12455,6 +13362,7 @@ defmodule ClickAmbassador.Models.PublicCampaign do
           upcoming_terms: ClickAmbassador.Models.PublicCampaignUpcomingTerms.t() | nil,
           presentation: ClickAmbassador.Models.PublicCampaignPresentation.t(),
           stats: ClickAmbassador.Models.PublicCampaignStats.t() | nil,
+          listed: boolean(),
           locale: String.t() | nil,
           example_clips: [ClickAmbassador.Models.PublicCampaignExampleClipsItem.t()] | nil
         }
@@ -12489,6 +13397,7 @@ defmodule ClickAmbassador.Models.PublicCampaign do
       upcoming_terms: ClickAmbassador.Models.PublicCampaignUpcomingTerms.from_map(map["upcomingTerms"]),
       presentation: ClickAmbassador.Models.PublicCampaignPresentation.from_map(map["presentation"]),
       stats: ClickAmbassador.Models.PublicCampaignStats.from_map(map["stats"]),
+      listed: map["listed"],
       locale: map["locale"],
       example_clips: ClickAmbassador.Decode.list(map["exampleClips"], &ClickAmbassador.Models.PublicCampaignExampleClipsItem.from_map/1)
     }
@@ -12777,6 +13686,9 @@ defmodule ClickAmbassador.Models.PublicCampaignPresentation do
 
   * `:sections` - map
   * `:language` - The language the listing's own text is written in
+  * `:headline` - The listing's title on cards and the campaign page, in place of the campaign name
+  * `:summary` - The listing's description on cards and the campaign page, in place of the campaign
+    description
   * `:translations` - The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`,
     `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's
     browser languages, the creator workspace from the creator's languages; nothing is translated by machine
@@ -12792,11 +13704,13 @@ defmodule ClickAmbassador.Models.PublicCampaignPresentation do
   * `:perks` - list of string
   """
 
-  defstruct [:sections, :language, :translations, :cover_url, :gallery, :live_stats, :highlights, :faq, :questions, :perks]
+  defstruct [:sections, :language, :headline, :summary, :translations, :cover_url, :gallery, :live_stats, :highlights, :faq, :questions, :perks]
 
   @type t :: %__MODULE__{
           sections: ClickAmbassador.Models.PublicCampaignPresentationSections.t(),
           language: String.t(),
+          headline: String.t() | nil,
+          summary: String.t() | nil,
           translations: %{optional(String.t()) => ClickAmbassador.Models.PublicCampaignPresentationTranslationsValue.t()},
           cover_url: String.t() | nil,
           gallery: [term()],
@@ -12815,6 +13729,8 @@ defmodule ClickAmbassador.Models.PublicCampaignPresentation do
     %__MODULE__{
       sections: ClickAmbassador.Models.PublicCampaignPresentationSections.from_map(map["sections"]),
       language: map["language"],
+      headline: map["headline"],
+      summary: map["summary"],
       translations: ClickAmbassador.Decode.map(map["translations"], &ClickAmbassador.Models.PublicCampaignPresentationTranslationsValue.from_map/1),
       cover_url: map["coverUrl"],
       gallery: map["gallery"],
@@ -14151,8 +15067,9 @@ defmodule ClickAmbassador.Models.PublicCreatorAudience do
   ## Fields
 
   * `:countries` - Percent of the audience per country, five at most
-  * `:verified` - Present when the figures were read from that platform's own analytics of the creator's
-    connected account; absent: stated by the creator Always `youtube`.
+  * `:verified` - Present when the figures were checked: `manual` by Click Ambassador against the creator's
+    own platform analytics, `youtube` read from YouTube channel analytics earlier. Absent on self-reported
+    figures. One of: `youtube`, `manual`.
   * `:as_of` - With `verified`: the day (YYYY-MM-DD) the figures were read; they are read again every week
   * `:age_group` - The largest age group One of: `13-17`, `18-24`, `25-34`, `35-44`, `45+`.
   * `:female_percent` - integer
@@ -14558,15 +15475,19 @@ defmodule ClickAmbassador.Models.CampaignsGetData do
   ## Fields
 
   * `:campaign` - map
+  * `:part_of` - On an ambassador campaign: the listed clipping campaign that enters its creators in this
+    program (campaigns.referral.link). While set, the marketplace shows this program inside that campaign and
+    not as its own card; its address still opens. Null otherwise
   * `:brand` - map
   * `:budget` - map
   * `:participants_by_status` - Participant count per participation status; statuses with none are absent
   """
 
-  defstruct [:campaign, :brand, :budget, :participants_by_status]
+  defstruct [:campaign, :part_of, :brand, :budget, :participants_by_status]
 
   @type t :: %__MODULE__{
           campaign: ClickAmbassador.Models.Campaign.t(),
+          part_of: String.t() | nil,
           brand: ClickAmbassador.Models.Brand.t() | nil,
           budget: ClickAmbassador.Models.CampaignsGetDataBudget.t(),
           participants_by_status: %{optional(String.t()) => integer()}
@@ -14579,6 +15500,7 @@ defmodule ClickAmbassador.Models.CampaignsGetData do
   def from_map(%{} = map) do
     %__MODULE__{
       campaign: ClickAmbassador.Models.Campaign.from_map(map["campaign"]),
+      part_of: map["partOf"],
       brand: ClickAmbassador.Models.Brand.from_map(map["brand"]),
       budget: ClickAmbassador.Models.CampaignsGetDataBudget.from_map(map["budget"]),
       participants_by_status: map["participantsByStatus"]
@@ -14640,15 +15562,18 @@ defmodule ClickAmbassador.Models.CampaignsReferralLinkData do
     `completed`, `cancelled`, `archived`.
   * `:sandbox` - boolean
   * `:access_mode` - One of: `public`, `application`, `invite_only`.
+  * `:listed` - boolean
   * `:starts_at` - DateTime or ISO 8601 string
   * `:ends_at` - DateTime or ISO 8601 string
   * `:platforms` - list of string
   * `:industry` - string
-  * `:eligibility` - map of any JSON value
-  * `:config` - Compensation and program settings. A connected program's credentials are reduced to their
-    kind; secrets never leave the server
-  * `:brief` - map of any JSON value
-  * `:presentation` - map of any JSON value
+  * `:eligibility` - Who may join. Every field is optional; an empty object lets anyone in
+  * `:config` - Compensation and program settings, by campaign type. A connected program's credentials are
+    reduced to their kind; secrets never leave the server A clipping campaign: paid per 1,000 verified views
+    An ambassador campaign: paid per referred conversion
+  * `:brief` - The creative brief creators work from. Publishing needs `objective`
+  * `:presentation` - The listing: cover, gallery, highlights, FAQ, application questions and perks
+    (campaigns.listing.update)
   * `:currency` - string
   * `:budget_cents` - integer
   * `:earned_cents` - integer
@@ -14668,7 +15593,7 @@ defmodule ClickAmbassador.Models.CampaignsReferralLinkData do
     creator)
   """
 
-  defstruct [:id, :org_id, :brand_id, :type, :name, :description, :status, :sandbox, :access_mode, :starts_at, :ends_at, :platforms, :industry, :eligibility, :config, :brief, :presentation, :currency, :budget_cents, :earned_cents, :paid_cents, :moderation_note, :paused_reason, :paused_by, :created_by, :published_at, :terms_version, :created_at, :entered, :already_in]
+  defstruct [:id, :org_id, :brand_id, :type, :name, :description, :status, :sandbox, :access_mode, :listed, :starts_at, :ends_at, :platforms, :industry, :eligibility, :config, :brief, :presentation, :currency, :budget_cents, :earned_cents, :paid_cents, :moderation_note, :paused_reason, :paused_by, :created_by, :published_at, :terms_version, :created_at, :entered, :already_in]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -14680,14 +15605,15 @@ defmodule ClickAmbassador.Models.CampaignsReferralLinkData do
           status: String.t(),
           sandbox: boolean(),
           access_mode: String.t(),
+          listed: boolean(),
           starts_at: DateTime.t() | nil,
           ends_at: DateTime.t() | nil,
           platforms: [String.t()],
           industry: String.t() | nil,
-          eligibility: %{optional(String.t()) => term()},
-          config: %{optional(String.t()) => term()},
-          brief: %{optional(String.t()) => term()},
-          presentation: %{optional(String.t()) => term()},
+          eligibility: ClickAmbassador.Models.CampaignsReferralLinkDataEligibility.t(),
+          config: term(),
+          brief: ClickAmbassador.Models.CampaignsReferralLinkDataBrief.t(),
+          presentation: ClickAmbassador.Models.CampaignsReferralLinkDataPresentation.t(),
           currency: String.t(),
           budget_cents: integer(),
           earned_cents: integer(),
@@ -14718,14 +15644,15 @@ defmodule ClickAmbassador.Models.CampaignsReferralLinkData do
       status: map["status"],
       sandbox: map["sandbox"],
       access_mode: map["accessMode"],
+      listed: map["listed"],
       starts_at: ClickAmbassador.Decode.datetime(map["startsAt"]),
       ends_at: ClickAmbassador.Decode.datetime(map["endsAt"]),
       platforms: map["platforms"],
       industry: map["industry"],
-      eligibility: map["eligibility"],
+      eligibility: ClickAmbassador.Models.CampaignsReferralLinkDataEligibility.from_map(map["eligibility"]),
       config: map["config"],
-      brief: map["brief"],
-      presentation: map["presentation"],
+      brief: ClickAmbassador.Models.CampaignsReferralLinkDataBrief.from_map(map["brief"]),
+      presentation: ClickAmbassador.Models.CampaignsReferralLinkDataPresentation.from_map(map["presentation"]),
       currency: map["currency"],
       budget_cents: map["budgetCents"],
       earned_cents: map["earnedCents"],
@@ -14739,6 +15666,358 @@ defmodule ClickAmbassador.Models.CampaignsReferralLinkData do
       created_at: ClickAmbassador.Decode.datetime(map["createdAt"]),
       entered: map["entered"],
       already_in: map["alreadyIn"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignsReferralLinkDataEligibility do
+  @moduledoc """
+  Who may join. Every field is optional; an empty object lets anyone in
+
+  ## Fields
+
+  * `:countries` - ISO 3166-1 alpha-2 codes creators must be in; empty means worldwide
+  * `:platforms` - Platforms a creator needs a connected account on; empty means the campaign's platforms
+  * `:min_followers` - Followers needed on one connected account; 0, null or absent means no minimum
+  * `:categories` - Category slugs from public.categories.list the creator must work in; empty means any
+  * `:require_verified_account` - Only creators with a verified social account
+  * `:require_approval` - Public campaigns: hold joiners until a member approves them
+  * `:auto_approve` - Application campaigns: accept eligible applicants without review
+  * `:max_active_creators` - The most creators the campaign holds at once (accepted or suspended). A creator
+    who would get in while it is full is `waitlisted`, and the one waiting longest takes the next seat that
+    frees; null or absent: no limit
+  """
+
+  defstruct [:countries, :platforms, :min_followers, :categories, :require_verified_account, :require_approval, :auto_approve, :max_active_creators]
+
+  @type t :: %__MODULE__{
+          countries: [String.t()] | nil,
+          platforms: [String.t()] | nil,
+          min_followers: integer() | nil,
+          categories: [String.t()] | nil,
+          require_verified_account: boolean() | nil,
+          require_approval: boolean() | nil,
+          auto_approve: boolean() | nil,
+          max_active_creators: integer() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      countries: map["countries"],
+      platforms: map["platforms"],
+      min_followers: map["minFollowers"],
+      categories: map["categories"],
+      require_verified_account: map["requireVerifiedAccount"],
+      require_approval: map["requireApproval"],
+      auto_approve: map["autoApprove"],
+      max_active_creators: map["maxActiveCreators"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignsReferralLinkDataBrief do
+  @moduledoc """
+  The creative brief creators work from. Publishing needs `objective`
+
+  ## Fields
+
+  * `:objective` - Required to publish. What the content should achieve
+  * `:messaging` - Key points to get across
+  * `:required_mentions` - Accounts or names every publication must mention
+  * `:spoken_mentions` - Names that must be said out loud in the video, checked against what is heard in a
+    draft
+  * `:hashtags` - Hashtags every publication must carry
+  * `:prohibited_claims` - Things creators must not say
+  * `:angles` - Content angles creators pick from when they send a draft or a clip, each with its own hooks,
+    beats, examples and optionally its own rate. A plain string is an angle of that name and nothing more
+  * `:length_guidance` - How long a clip should be, like 15 to 45 seconds
+  * `:min_seconds` - Shortest clip accepted, in seconds; drafts are checked against it
+  * `:max_seconds` - Longest clip accepted, in seconds; drafts are checked against it
+  * `:aspect_ratio` - The frame a clip must have; drafts are checked against it One of: `9:16`, `16:9`,
+    `1:1`, `4:5`.
+  * `:editing_requirements` - Captions, format, watermark and similar rules
+  * `:platform_notes` - A note per platform, keyed by platform name
+  * `:disclosure` - The ad disclosure creators must use, like #ad
+  * `:publication_instructions` - How and when to post
+  * `:example_urls` - Links to content that shows the style wanted
+  """
+
+  defstruct [:objective, :messaging, :required_mentions, :spoken_mentions, :hashtags, :prohibited_claims, :angles, :length_guidance, :min_seconds, :max_seconds, :aspect_ratio, :editing_requirements, :platform_notes, :disclosure, :publication_instructions, :example_urls]
+
+  @type t :: %__MODULE__{
+          objective: String.t() | nil,
+          messaging: String.t() | nil,
+          required_mentions: [String.t()] | nil,
+          spoken_mentions: [String.t()] | nil,
+          hashtags: [String.t()] | nil,
+          prohibited_claims: [String.t()] | nil,
+          angles: [term()] | nil,
+          length_guidance: String.t() | nil,
+          min_seconds: integer() | nil,
+          max_seconds: integer() | nil,
+          aspect_ratio: String.t() | nil,
+          editing_requirements: String.t() | nil,
+          platform_notes: %{optional(String.t()) => String.t()} | nil,
+          disclosure: String.t() | nil,
+          publication_instructions: String.t() | nil,
+          example_urls: [String.t()] | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      objective: map["objective"],
+      messaging: map["messaging"],
+      required_mentions: map["requiredMentions"],
+      spoken_mentions: map["spokenMentions"],
+      hashtags: map["hashtags"],
+      prohibited_claims: map["prohibitedClaims"],
+      angles: map["angles"],
+      length_guidance: map["lengthGuidance"],
+      min_seconds: map["minSeconds"],
+      max_seconds: map["maxSeconds"],
+      aspect_ratio: map["aspectRatio"],
+      editing_requirements: map["editingRequirements"],
+      platform_notes: map["platformNotes"],
+      disclosure: map["disclosure"],
+      publication_instructions: map["publicationInstructions"],
+      example_urls: map["exampleUrls"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignsReferralLinkDataPresentation do
+  @moduledoc """
+  The listing: cover, gallery, highlights, FAQ, application questions and perks (campaigns.listing.update)
+
+  ## Fields
+
+  * `:sections` - map
+  * `:language` - The language the listing's own text is written in
+  * `:headline` - The listing's title on cards and the campaign page, in place of the campaign name
+  * `:summary` - The listing's description on cards and the campaign page, in place of the campaign
+    description
+  * `:translations` - The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`,
+    `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's
+    browser languages, the creator workspace from the creator's languages; nothing is translated by machine
+  * `:cover_url` - string
+  * `:gallery` - Pictures and videos of the listing. Each is an image address, or {url, type, caption}: an
+    address you host or the `url` assets.upload_url returned; a video is an uploaded file or a YouTube or
+    TikTok link
+  * `:live_stats` - Counts the listing shows, computed from records: creators (accepted creators), clips
+    (verified publications), paid (paid out to creators). Each appears once it is above zero
+  * `:highlights` - list of string
+  * `:faq` - list of map
+  * `:questions` - list of map
+  * `:welcome_message` - string
+  * `:perks` - list of string
+  """
+
+  defstruct [:sections, :language, :headline, :summary, :translations, :cover_url, :gallery, :live_stats, :highlights, :faq, :questions, :welcome_message, :perks]
+
+  @type t :: %__MODULE__{
+          sections: ClickAmbassador.Models.CampaignsReferralLinkDataPresentationSections.t() | nil,
+          language: String.t() | nil,
+          headline: String.t() | nil,
+          summary: String.t() | nil,
+          translations: %{optional(String.t()) => ClickAmbassador.Models.CampaignsReferralLinkDataPresentationTranslationsValue.t()} | nil,
+          cover_url: String.t() | nil,
+          gallery: [term()] | nil,
+          live_stats: [String.t()] | nil,
+          highlights: [String.t()] | nil,
+          faq: [ClickAmbassador.Models.CampaignsReferralLinkDataPresentationFaqItem.t()] | nil,
+          questions: [ClickAmbassador.Models.CampaignsReferralLinkDataPresentationQuestionsItem.t()] | nil,
+          welcome_message: String.t() | nil,
+          perks: [String.t()] | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      sections: ClickAmbassador.Models.CampaignsReferralLinkDataPresentationSections.from_map(map["sections"]),
+      language: map["language"],
+      headline: map["headline"],
+      summary: map["summary"],
+      translations: ClickAmbassador.Decode.map(map["translations"], &ClickAmbassador.Models.CampaignsReferralLinkDataPresentationTranslationsValue.from_map/1),
+      cover_url: map["coverUrl"],
+      gallery: map["gallery"],
+      live_stats: map["liveStats"],
+      highlights: map["highlights"],
+      faq: ClickAmbassador.Decode.list(map["faq"], &ClickAmbassador.Models.CampaignsReferralLinkDataPresentationFaqItem.from_map/1),
+      questions: ClickAmbassador.Decode.list(map["questions"], &ClickAmbassador.Models.CampaignsReferralLinkDataPresentationQuestionsItem.from_map/1),
+      welcome_message: map["welcomeMessage"],
+      perks: map["perks"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignsReferralLinkDataPresentationSections do
+  @moduledoc """
+  `CampaignsReferralLinkDataPresentationSections` of the API document.
+
+  ## Fields
+
+  * `:order` - Sections in the order the listing shows them; ones left out follow in the usual order
+  * `:hidden` - Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`:
+    example clips, the campaign's most viewed verified clips of creators who agreed to be shown
+  """
+
+  defstruct [:order, :hidden]
+
+  @type t :: %__MODULE__{
+          order: [String.t()] | nil,
+          hidden: [String.t()] | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      order: map["order"],
+      hidden: map["hidden"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignsReferralLinkDataPresentationTranslationsValue do
+  @moduledoc """
+  `CampaignsReferralLinkDataPresentationTranslationsValue` of the API document.
+
+  ## Fields
+
+  * `:headline` - The listing's title, in place of the campaign name
+  * `:summary` - In place of the campaign description
+  * `:highlights` - list of string
+  * `:faq` - list of map
+  """
+
+  defstruct [:headline, :summary, :highlights, :faq]
+
+  @type t :: %__MODULE__{
+          headline: String.t() | nil,
+          summary: String.t() | nil,
+          highlights: [String.t()] | nil,
+          faq: [ClickAmbassador.Models.CampaignsReferralLinkDataPresentationTranslationsValueFaqItem.t()] | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      headline: map["headline"],
+      summary: map["summary"],
+      highlights: map["highlights"],
+      faq: ClickAmbassador.Decode.list(map["faq"], &ClickAmbassador.Models.CampaignsReferralLinkDataPresentationTranslationsValueFaqItem.from_map/1)
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignsReferralLinkDataPresentationTranslationsValueFaqItem do
+  @moduledoc """
+  `CampaignsReferralLinkDataPresentationTranslationsValueFaqItem` of the API document.
+
+  ## Fields
+
+  * `:question` - string
+  * `:answer` - string
+  """
+
+  defstruct [:question, :answer]
+
+  @type t :: %__MODULE__{
+          question: String.t(),
+          answer: String.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      question: map["question"],
+      answer: map["answer"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignsReferralLinkDataPresentationFaqItem do
+  @moduledoc """
+  `CampaignsReferralLinkDataPresentationFaqItem` of the API document.
+
+  ## Fields
+
+  * `:question` - string
+  * `:answer` - string
+  """
+
+  defstruct [:question, :answer]
+
+  @type t :: %__MODULE__{
+          question: String.t(),
+          answer: String.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      question: map["question"],
+      answer: map["answer"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignsReferralLinkDataPresentationQuestionsItem do
+  @moduledoc """
+  `CampaignsReferralLinkDataPresentationQuestionsItem` of the API document.
+
+  ## Fields
+
+  * `:id` - string
+  * `:label` - string
+  * `:type` - One of: `short_text`, `long_text`, `single_choice`, `link`, `file`.
+  * `:options` - list of string
+  * `:required` - boolean
+  """
+
+  defstruct [:id, :label, :type, :options, :required]
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          label: String.t(),
+          type: String.t(),
+          options: [String.t()] | nil,
+          required: boolean() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      id: map["id"],
+      label: map["label"],
+      type: map["type"],
+      options: map["options"],
+      required: map["required"]
     }
   end
 end
@@ -14759,15 +16038,18 @@ defmodule ClickAmbassador.Models.CampaignsCancelData do
     `completed`, `cancelled`, `archived`.
   * `:sandbox` - boolean
   * `:access_mode` - One of: `public`, `application`, `invite_only`.
+  * `:listed` - boolean
   * `:starts_at` - DateTime or ISO 8601 string
   * `:ends_at` - DateTime or ISO 8601 string
   * `:platforms` - list of string
   * `:industry` - string
-  * `:eligibility` - map of any JSON value
-  * `:config` - Compensation and program settings. A connected program's credentials are reduced to their
-    kind; secrets never leave the server
-  * `:brief` - map of any JSON value
-  * `:presentation` - map of any JSON value
+  * `:eligibility` - Who may join. Every field is optional; an empty object lets anyone in
+  * `:config` - Compensation and program settings, by campaign type. A connected program's credentials are
+    reduced to their kind; secrets never leave the server A clipping campaign: paid per 1,000 verified views
+    An ambassador campaign: paid per referred conversion
+  * `:brief` - The creative brief creators work from. Publishing needs `objective`
+  * `:presentation` - The listing: cover, gallery, highlights, FAQ, application questions and perks
+    (campaigns.listing.update)
   * `:currency` - string
   * `:budget_cents` - integer
   * `:earned_cents` - integer
@@ -14785,7 +16067,7 @@ defmodule ClickAmbassador.Models.CampaignsCancelData do
   * `:refund` - Present when `refund` was true
   """
 
-  defstruct [:id, :org_id, :brand_id, :type, :name, :description, :status, :sandbox, :access_mode, :starts_at, :ends_at, :platforms, :industry, :eligibility, :config, :brief, :presentation, :currency, :budget_cents, :earned_cents, :paid_cents, :moderation_note, :paused_reason, :paused_by, :created_by, :published_at, :terms_version, :created_at, :refund]
+  defstruct [:id, :org_id, :brand_id, :type, :name, :description, :status, :sandbox, :access_mode, :listed, :starts_at, :ends_at, :platforms, :industry, :eligibility, :config, :brief, :presentation, :currency, :budget_cents, :earned_cents, :paid_cents, :moderation_note, :paused_reason, :paused_by, :created_by, :published_at, :terms_version, :created_at, :refund]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -14797,14 +16079,15 @@ defmodule ClickAmbassador.Models.CampaignsCancelData do
           status: String.t(),
           sandbox: boolean(),
           access_mode: String.t(),
+          listed: boolean(),
           starts_at: DateTime.t() | nil,
           ends_at: DateTime.t() | nil,
           platforms: [String.t()],
           industry: String.t() | nil,
-          eligibility: %{optional(String.t()) => term()},
-          config: %{optional(String.t()) => term()},
-          brief: %{optional(String.t()) => term()},
-          presentation: %{optional(String.t()) => term()},
+          eligibility: ClickAmbassador.Models.CampaignsCancelDataEligibility.t(),
+          config: term(),
+          brief: ClickAmbassador.Models.CampaignsCancelDataBrief.t(),
+          presentation: ClickAmbassador.Models.CampaignsCancelDataPresentation.t(),
           currency: String.t(),
           budget_cents: integer(),
           earned_cents: integer(),
@@ -14834,14 +16117,15 @@ defmodule ClickAmbassador.Models.CampaignsCancelData do
       status: map["status"],
       sandbox: map["sandbox"],
       access_mode: map["accessMode"],
+      listed: map["listed"],
       starts_at: ClickAmbassador.Decode.datetime(map["startsAt"]),
       ends_at: ClickAmbassador.Decode.datetime(map["endsAt"]),
       platforms: map["platforms"],
       industry: map["industry"],
-      eligibility: map["eligibility"],
+      eligibility: ClickAmbassador.Models.CampaignsCancelDataEligibility.from_map(map["eligibility"]),
       config: map["config"],
-      brief: map["brief"],
-      presentation: map["presentation"],
+      brief: ClickAmbassador.Models.CampaignsCancelDataBrief.from_map(map["brief"]),
+      presentation: ClickAmbassador.Models.CampaignsCancelDataPresentation.from_map(map["presentation"]),
       currency: map["currency"],
       budget_cents: map["budgetCents"],
       earned_cents: map["earnedCents"],
@@ -14858,6 +16142,358 @@ defmodule ClickAmbassador.Models.CampaignsCancelData do
   end
 end
 
+defmodule ClickAmbassador.Models.CampaignsCancelDataEligibility do
+  @moduledoc """
+  Who may join. Every field is optional; an empty object lets anyone in
+
+  ## Fields
+
+  * `:countries` - ISO 3166-1 alpha-2 codes creators must be in; empty means worldwide
+  * `:platforms` - Platforms a creator needs a connected account on; empty means the campaign's platforms
+  * `:min_followers` - Followers needed on one connected account; 0, null or absent means no minimum
+  * `:categories` - Category slugs from public.categories.list the creator must work in; empty means any
+  * `:require_verified_account` - Only creators with a verified social account
+  * `:require_approval` - Public campaigns: hold joiners until a member approves them
+  * `:auto_approve` - Application campaigns: accept eligible applicants without review
+  * `:max_active_creators` - The most creators the campaign holds at once (accepted or suspended). A creator
+    who would get in while it is full is `waitlisted`, and the one waiting longest takes the next seat that
+    frees; null or absent: no limit
+  """
+
+  defstruct [:countries, :platforms, :min_followers, :categories, :require_verified_account, :require_approval, :auto_approve, :max_active_creators]
+
+  @type t :: %__MODULE__{
+          countries: [String.t()] | nil,
+          platforms: [String.t()] | nil,
+          min_followers: integer() | nil,
+          categories: [String.t()] | nil,
+          require_verified_account: boolean() | nil,
+          require_approval: boolean() | nil,
+          auto_approve: boolean() | nil,
+          max_active_creators: integer() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      countries: map["countries"],
+      platforms: map["platforms"],
+      min_followers: map["minFollowers"],
+      categories: map["categories"],
+      require_verified_account: map["requireVerifiedAccount"],
+      require_approval: map["requireApproval"],
+      auto_approve: map["autoApprove"],
+      max_active_creators: map["maxActiveCreators"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignsCancelDataBrief do
+  @moduledoc """
+  The creative brief creators work from. Publishing needs `objective`
+
+  ## Fields
+
+  * `:objective` - Required to publish. What the content should achieve
+  * `:messaging` - Key points to get across
+  * `:required_mentions` - Accounts or names every publication must mention
+  * `:spoken_mentions` - Names that must be said out loud in the video, checked against what is heard in a
+    draft
+  * `:hashtags` - Hashtags every publication must carry
+  * `:prohibited_claims` - Things creators must not say
+  * `:angles` - Content angles creators pick from when they send a draft or a clip, each with its own hooks,
+    beats, examples and optionally its own rate. A plain string is an angle of that name and nothing more
+  * `:length_guidance` - How long a clip should be, like 15 to 45 seconds
+  * `:min_seconds` - Shortest clip accepted, in seconds; drafts are checked against it
+  * `:max_seconds` - Longest clip accepted, in seconds; drafts are checked against it
+  * `:aspect_ratio` - The frame a clip must have; drafts are checked against it One of: `9:16`, `16:9`,
+    `1:1`, `4:5`.
+  * `:editing_requirements` - Captions, format, watermark and similar rules
+  * `:platform_notes` - A note per platform, keyed by platform name
+  * `:disclosure` - The ad disclosure creators must use, like #ad
+  * `:publication_instructions` - How and when to post
+  * `:example_urls` - Links to content that shows the style wanted
+  """
+
+  defstruct [:objective, :messaging, :required_mentions, :spoken_mentions, :hashtags, :prohibited_claims, :angles, :length_guidance, :min_seconds, :max_seconds, :aspect_ratio, :editing_requirements, :platform_notes, :disclosure, :publication_instructions, :example_urls]
+
+  @type t :: %__MODULE__{
+          objective: String.t() | nil,
+          messaging: String.t() | nil,
+          required_mentions: [String.t()] | nil,
+          spoken_mentions: [String.t()] | nil,
+          hashtags: [String.t()] | nil,
+          prohibited_claims: [String.t()] | nil,
+          angles: [term()] | nil,
+          length_guidance: String.t() | nil,
+          min_seconds: integer() | nil,
+          max_seconds: integer() | nil,
+          aspect_ratio: String.t() | nil,
+          editing_requirements: String.t() | nil,
+          platform_notes: %{optional(String.t()) => String.t()} | nil,
+          disclosure: String.t() | nil,
+          publication_instructions: String.t() | nil,
+          example_urls: [String.t()] | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      objective: map["objective"],
+      messaging: map["messaging"],
+      required_mentions: map["requiredMentions"],
+      spoken_mentions: map["spokenMentions"],
+      hashtags: map["hashtags"],
+      prohibited_claims: map["prohibitedClaims"],
+      angles: map["angles"],
+      length_guidance: map["lengthGuidance"],
+      min_seconds: map["minSeconds"],
+      max_seconds: map["maxSeconds"],
+      aspect_ratio: map["aspectRatio"],
+      editing_requirements: map["editingRequirements"],
+      platform_notes: map["platformNotes"],
+      disclosure: map["disclosure"],
+      publication_instructions: map["publicationInstructions"],
+      example_urls: map["exampleUrls"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignsCancelDataPresentation do
+  @moduledoc """
+  The listing: cover, gallery, highlights, FAQ, application questions and perks (campaigns.listing.update)
+
+  ## Fields
+
+  * `:sections` - map
+  * `:language` - The language the listing's own text is written in
+  * `:headline` - The listing's title on cards and the campaign page, in place of the campaign name
+  * `:summary` - The listing's description on cards and the campaign page, in place of the campaign
+    description
+  * `:translations` - The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`,
+    `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's
+    browser languages, the creator workspace from the creator's languages; nothing is translated by machine
+  * `:cover_url` - string
+  * `:gallery` - Pictures and videos of the listing. Each is an image address, or {url, type, caption}: an
+    address you host or the `url` assets.upload_url returned; a video is an uploaded file or a YouTube or
+    TikTok link
+  * `:live_stats` - Counts the listing shows, computed from records: creators (accepted creators), clips
+    (verified publications), paid (paid out to creators). Each appears once it is above zero
+  * `:highlights` - list of string
+  * `:faq` - list of map
+  * `:questions` - list of map
+  * `:welcome_message` - string
+  * `:perks` - list of string
+  """
+
+  defstruct [:sections, :language, :headline, :summary, :translations, :cover_url, :gallery, :live_stats, :highlights, :faq, :questions, :welcome_message, :perks]
+
+  @type t :: %__MODULE__{
+          sections: ClickAmbassador.Models.CampaignsCancelDataPresentationSections.t() | nil,
+          language: String.t() | nil,
+          headline: String.t() | nil,
+          summary: String.t() | nil,
+          translations: %{optional(String.t()) => ClickAmbassador.Models.CampaignsCancelDataPresentationTranslationsValue.t()} | nil,
+          cover_url: String.t() | nil,
+          gallery: [term()] | nil,
+          live_stats: [String.t()] | nil,
+          highlights: [String.t()] | nil,
+          faq: [ClickAmbassador.Models.CampaignsCancelDataPresentationFaqItem.t()] | nil,
+          questions: [ClickAmbassador.Models.CampaignsCancelDataPresentationQuestionsItem.t()] | nil,
+          welcome_message: String.t() | nil,
+          perks: [String.t()] | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      sections: ClickAmbassador.Models.CampaignsCancelDataPresentationSections.from_map(map["sections"]),
+      language: map["language"],
+      headline: map["headline"],
+      summary: map["summary"],
+      translations: ClickAmbassador.Decode.map(map["translations"], &ClickAmbassador.Models.CampaignsCancelDataPresentationTranslationsValue.from_map/1),
+      cover_url: map["coverUrl"],
+      gallery: map["gallery"],
+      live_stats: map["liveStats"],
+      highlights: map["highlights"],
+      faq: ClickAmbassador.Decode.list(map["faq"], &ClickAmbassador.Models.CampaignsCancelDataPresentationFaqItem.from_map/1),
+      questions: ClickAmbassador.Decode.list(map["questions"], &ClickAmbassador.Models.CampaignsCancelDataPresentationQuestionsItem.from_map/1),
+      welcome_message: map["welcomeMessage"],
+      perks: map["perks"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignsCancelDataPresentationSections do
+  @moduledoc """
+  `CampaignsCancelDataPresentationSections` of the API document.
+
+  ## Fields
+
+  * `:order` - Sections in the order the listing shows them; ones left out follow in the usual order
+  * `:hidden` - Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`:
+    example clips, the campaign's most viewed verified clips of creators who agreed to be shown
+  """
+
+  defstruct [:order, :hidden]
+
+  @type t :: %__MODULE__{
+          order: [String.t()] | nil,
+          hidden: [String.t()] | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      order: map["order"],
+      hidden: map["hidden"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignsCancelDataPresentationTranslationsValue do
+  @moduledoc """
+  `CampaignsCancelDataPresentationTranslationsValue` of the API document.
+
+  ## Fields
+
+  * `:headline` - The listing's title, in place of the campaign name
+  * `:summary` - In place of the campaign description
+  * `:highlights` - list of string
+  * `:faq` - list of map
+  """
+
+  defstruct [:headline, :summary, :highlights, :faq]
+
+  @type t :: %__MODULE__{
+          headline: String.t() | nil,
+          summary: String.t() | nil,
+          highlights: [String.t()] | nil,
+          faq: [ClickAmbassador.Models.CampaignsCancelDataPresentationTranslationsValueFaqItem.t()] | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      headline: map["headline"],
+      summary: map["summary"],
+      highlights: map["highlights"],
+      faq: ClickAmbassador.Decode.list(map["faq"], &ClickAmbassador.Models.CampaignsCancelDataPresentationTranslationsValueFaqItem.from_map/1)
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignsCancelDataPresentationTranslationsValueFaqItem do
+  @moduledoc """
+  `CampaignsCancelDataPresentationTranslationsValueFaqItem` of the API document.
+
+  ## Fields
+
+  * `:question` - string
+  * `:answer` - string
+  """
+
+  defstruct [:question, :answer]
+
+  @type t :: %__MODULE__{
+          question: String.t(),
+          answer: String.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      question: map["question"],
+      answer: map["answer"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignsCancelDataPresentationFaqItem do
+  @moduledoc """
+  `CampaignsCancelDataPresentationFaqItem` of the API document.
+
+  ## Fields
+
+  * `:question` - string
+  * `:answer` - string
+  """
+
+  defstruct [:question, :answer]
+
+  @type t :: %__MODULE__{
+          question: String.t(),
+          answer: String.t()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      question: map["question"],
+      answer: map["answer"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignsCancelDataPresentationQuestionsItem do
+  @moduledoc """
+  `CampaignsCancelDataPresentationQuestionsItem` of the API document.
+
+  ## Fields
+
+  * `:id` - string
+  * `:label` - string
+  * `:type` - One of: `short_text`, `long_text`, `single_choice`, `link`, `file`.
+  * `:options` - list of string
+  * `:required` - boolean
+  """
+
+  defstruct [:id, :label, :type, :options, :required]
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          label: String.t(),
+          type: String.t(),
+          options: [String.t()] | nil,
+          required: boolean() | nil
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      id: map["id"],
+      label: map["label"],
+      type: map["type"],
+      options: map["options"],
+      required: map["required"]
+    }
+  end
+end
+
 defmodule ClickAmbassador.Models.CampaignsCancelDataRefund do
   @moduledoc """
   Present when `refund` was true
@@ -14869,15 +16505,18 @@ defmodule ClickAmbassador.Models.CampaignsCancelDataRefund do
     `test_money`: a sandbox or development payment, nothing real moves. `none`: nothing was paid in (an
     invoiced campaign, or no payment) One of: `original_payment_method`, `test_money`, `none`.
   * `:reserved_cents` - Still set aside for earnings recorded and not yet paid; not refunded
+  * `:refunds` - What the payment provider answered for each payment refunded: its refund id and status.
+    Absent in a dry run and when the refund could not be sent; empty for test money
   * `:error` - The campaign is cancelled but the refund could not be sent now; it is retried by itself
   """
 
-  defstruct [:refunded_cents, :route, :reserved_cents, :error]
+  defstruct [:refunded_cents, :route, :reserved_cents, :refunds, :error]
 
   @type t :: %__MODULE__{
           refunded_cents: integer(),
           route: String.t(),
           reserved_cents: integer(),
+          refunds: [ClickAmbassador.Models.CampaignsCancelDataRefundRefundsItem.t()] | nil,
           error: String.t() | nil
         }
 
@@ -14890,7 +16529,41 @@ defmodule ClickAmbassador.Models.CampaignsCancelDataRefund do
       refunded_cents: map["refundedCents"],
       route: map["route"],
       reserved_cents: map["reservedCents"],
+      refunds: ClickAmbassador.Decode.list(map["refunds"], &ClickAmbassador.Models.CampaignsCancelDataRefundRefundsItem.from_map/1),
       error: map["error"]
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignsCancelDataRefundRefundsItem do
+  @moduledoc """
+  `CampaignsCancelDataRefundRefundsItem` of the API document.
+
+  ## Fields
+
+  * `:provider_refund_id` - The provider's id of the refund (Stripe: re_...)
+  * `:status` - As the provider reported it when the refund was made: Stripe says `pending`, `succeeded`,
+    `requires_action`, `failed` or `canceled`. It is not updated afterwards
+  * `:amount_cents` - Integer cents sent back to that payment
+  """
+
+  defstruct [:provider_refund_id, :status, :amount_cents]
+
+  @type t :: %__MODULE__{
+          provider_refund_id: String.t(),
+          status: String.t() | nil,
+          amount_cents: integer()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      provider_refund_id: map["providerRefundId"],
+      status: map["status"],
+      amount_cents: map["amountCents"]
     }
   end
 end
@@ -15843,12 +17516,15 @@ defmodule ClickAmbassador.Models.CampaignsRefundData do
   ## Fields
 
   * `:refunded_cents` - Integer cents
+  * `:refunds` - One entry per card or bank payment refunded at the payment provider, newest payment first.
+    Empty for test money and when nothing was sent
   """
 
-  defstruct [:refunded_cents]
+  defstruct [:refunded_cents, :refunds]
 
   @type t :: %__MODULE__{
-          refunded_cents: integer()
+          refunded_cents: integer(),
+          refunds: [ClickAmbassador.Models.CampaignsRefundDataRefundsItem.t()]
         }
 
   @doc false
@@ -15857,7 +17533,41 @@ defmodule ClickAmbassador.Models.CampaignsRefundData do
 
   def from_map(%{} = map) do
     %__MODULE__{
-      refunded_cents: map["refundedCents"]
+      refunded_cents: map["refundedCents"],
+      refunds: ClickAmbassador.Decode.list(map["refunds"], &ClickAmbassador.Models.CampaignsRefundDataRefundsItem.from_map/1)
+    }
+  end
+end
+
+defmodule ClickAmbassador.Models.CampaignsRefundDataRefundsItem do
+  @moduledoc """
+  `CampaignsRefundDataRefundsItem` of the API document.
+
+  ## Fields
+
+  * `:provider_refund_id` - The provider's id of the refund (Stripe: re_...)
+  * `:status` - As the provider reported it when the refund was made: Stripe says `pending`, `succeeded`,
+    `requires_action`, `failed` or `canceled`. It is not updated afterwards
+  * `:amount_cents` - Integer cents sent back to that payment
+  """
+
+  defstruct [:provider_refund_id, :status, :amount_cents]
+
+  @type t :: %__MODULE__{
+          provider_refund_id: String.t(),
+          status: String.t() | nil,
+          amount_cents: integer()
+        }
+
+  @doc false
+  @spec from_map(map() | nil) :: t() | nil
+  def from_map(nil), do: nil
+
+  def from_map(%{} = map) do
+    %__MODULE__{
+      provider_refund_id: map["providerRefundId"],
+      status: map["status"],
+      amount_cents: map["amountCents"]
     }
   end
 end
@@ -17262,84 +18972,6 @@ defmodule ClickAmbassador.Models.SocialAccountsVerificationCheckData do
   def from_map(%{} = map) do
     %__MODULE__{
       verified: map["verified"]
-    }
-  end
-end
-
-defmodule ClickAmbassador.Models.SocialAccountsMessageCodeSendData do
-  @moduledoc """
-  `SocialAccountsMessageCodeSendData` of the API document.
-
-  ## Fields
-
-  * `:sent` - Always `True`.
-  """
-
-  defstruct [:sent]
-
-  @type t :: %__MODULE__{
-          sent: boolean()
-        }
-
-  @doc false
-  @spec from_map(map() | nil) :: t() | nil
-  def from_map(nil), do: nil
-
-  def from_map(%{} = map) do
-    %__MODULE__{
-      sent: map["sent"]
-    }
-  end
-end
-
-defmodule ClickAmbassador.Models.SocialAccountsMessageCodeConfirmData do
-  @moduledoc """
-  `SocialAccountsMessageCodeConfirmData` of the API document.
-
-  ## Fields
-
-  * `:verified` - boolean
-  """
-
-  defstruct [:verified]
-
-  @type t :: %__MODULE__{
-          verified: boolean()
-        }
-
-  @doc false
-  @spec from_map(map() | nil) :: t() | nil
-  def from_map(nil), do: nil
-
-  def from_map(%{} = map) do
-    %__MODULE__{
-      verified: map["verified"]
-    }
-  end
-end
-
-defmodule ClickAmbassador.Models.SocialAccountsConnectStartData do
-  @moduledoc """
-  `SocialAccountsConnectStartData` of the API document.
-
-  ## Fields
-
-  * `:url` - Open in a browser; a human must complete the sign-in
-  """
-
-  defstruct [:url]
-
-  @type t :: %__MODULE__{
-          url: String.t()
-        }
-
-  @doc false
-  @spec from_map(map() | nil) :: t() | nil
-  def from_map(nil), do: nil
-
-  def from_map(%{} = map) do
-    %__MODULE__{
-      url: map["url"]
     }
   end
 end

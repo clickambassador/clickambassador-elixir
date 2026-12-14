@@ -541,6 +541,18 @@ defmodule ClickAmbassador.Generated.OperationsTest do
     Fixture.verify(f)
   end
 
+  test "exports.bigquery.set" do
+    f = Fixture.new("exports.bigquery.set")
+    assert {:ok, _} = ClickAmbassador.Exports.Bigquery.set(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "exports.bigquery.remove" do
+    f = Fixture.new("exports.bigquery.remove")
+    assert {:ok, _} = ClickAmbassador.Exports.Bigquery.remove(f.client, f.params)
+    Fixture.verify(f)
+  end
+
   test "creators.search" do
     f = Fixture.new("creators.search")
     assert {:ok, _} = ClickAmbassador.Creators.search(f.client, f.params)
@@ -1156,24 +1168,6 @@ defmodule ClickAmbassador.Generated.OperationsTest do
   test "social_accounts.verification.check" do
     f = Fixture.new("social_accounts.verification.check")
     assert {:ok, _} = ClickAmbassador.SocialAccounts.Verification.check(f.client, "id-id", f.params)
-    Fixture.verify(f)
-  end
-
-  test "social_accounts.message_code.send" do
-    f = Fixture.new("social_accounts.message_code.send")
-    assert {:ok, _} = ClickAmbassador.SocialAccounts.MessageCode.send(f.client, "id-id", f.params)
-    Fixture.verify(f)
-  end
-
-  test "social_accounts.message_code.confirm" do
-    f = Fixture.new("social_accounts.message_code.confirm")
-    assert {:ok, _} = ClickAmbassador.SocialAccounts.MessageCode.confirm(f.client, "id-id", f.params)
-    Fixture.verify(f)
-  end
-
-  test "social_accounts.connect.start" do
-    f = Fixture.new("social_accounts.connect.start")
-    assert {:ok, _} = ClickAmbassador.SocialAccounts.Connect.start(f.client, f.params)
     Fixture.verify(f)
   end
 

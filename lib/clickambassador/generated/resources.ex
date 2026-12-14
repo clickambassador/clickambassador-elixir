@@ -239,7 +239,13 @@ defmodule ClickAmbassador.Campaigns do
     * `:name` (string, required) - body field
     * `:description` (string) - body field
     * `:brand_id` (string) - body field
-    * `:access_mode` (string) - One of: `public`, `application`, `invite_only`.
+    * `:access_mode` (string) - Who may join. After publishing it can only be tightened: public to
+      application or invite_only, application to invite_only One of: `public`, `application`, `invite_only`.
+    * `:listed` (boolean) - Default true. False keeps the campaign out of the marketplace, search,
+      recommendations, the company page and the sitemap, while it runs as before: its address and invite links
+      still open it, and linked campaigns still enter creators in it. A referral program that is part of a
+      listed clipping campaign (campaigns.referral.link) is never listed on its own, whatever this says: it is
+      shown inside that campaign
     * `:starts_at` (DateTime or ISO 8601 string) - body field
     * `:ends_at` (DateTime or ISO 8601 string) - body field
     * `:platforms` (list of string) - body field
@@ -306,8 +312,11 @@ defmodule ClickAmbassador.Campaigns do
   amountCents, maxPerMonthCents?}}}}` (or `autoTopUp: null` to switch it off) changes the automatic top-up of
   a rolling-funded campaign in any published status, running too, and nothing else of `funding`; `{"config":
   {"controls": [...]}}` replaces the rules of a published ambassador campaign while it is paused or
-  budget-exhausted (a clipping campaign's controls change with campaigns.terms.update). A connected program's
-  credentials cannot be written here.
+  budget-exhausted (a clipping campaign's controls change with campaigns.terms.update). Not terms, so they
+  change on a scheduled or running campaign too, alone or together: `name`, `description`, `listed`, and
+  `accessMode` when the change tightens access (public to application or invite_only, application to
+  invite_only; loosening is refused); creators who joined keep their place and pending applications stay
+  pending. A connected program's credentials cannot be written here.
 
   ## Parameters
 
@@ -315,7 +324,13 @@ defmodule ClickAmbassador.Campaigns do
     * `:name` (string) - body field
     * `:description` (string) - body field
     * `:brand_id` (string) - body field
-    * `:access_mode` (string) - One of: `public`, `application`, `invite_only`.
+    * `:access_mode` (string) - Who may join. After publishing it can only be tightened: public to
+      application or invite_only, application to invite_only One of: `public`, `application`, `invite_only`.
+    * `:listed` (boolean) - Default true. False keeps the campaign out of the marketplace, search,
+      recommendations, the company page and the sitemap, while it runs as before: its address and invite links
+      still open it, and linked campaigns still enter creators in it. A referral program that is part of a
+      listed clipping campaign (campaigns.referral.link) is never listed on its own, whatever this says: it is
+      shown inside that campaign
     * `:starts_at` (DateTime or ISO 8601 string) - body field
     * `:ends_at` (DateTime or ISO 8601 string) - body field
     * `:platforms` (list of string) - body field
@@ -353,9 +368,13 @@ defmodule ClickAmbassador.Campaigns do
   terms of a published clipping campaign, campaigns.listing.update, campaigns.fund or campaigns.budget.lower
   for the budget of a published one. Only the fields sent are compared; an object sent (`config`,
   `eligibility`, `brief`, `listing`) stands for the whole object, so a field it leaves out reads as removed
-  (`to: null`). Defaults, key order and date spelling make no difference. A connected referral program is not
-  part of the document. Needs the permission to manage campaigns. Nothing is changed, with or without dry_run;
-  a change the campaign's status would refuse is still listed, and its operation's own dry run says so.
+  (`to: null`). With `partial: true` the document is a patch instead: inside `config`, `eligibility`, `brief`
+  and `listing` too only the fields sent are compared, down through nested objects (path
+  `config.cpmCentsByPlatform.tiktok`), a field left out is never a difference, and `null` asks for a field's
+  removal; the operation in `via` still takes the whole object or field, so send it the merged value.
+  Defaults, key order and date spelling make no difference. A connected referral program is not part of the
+  document. Needs the permission to manage campaigns. Nothing is changed, with or without dry_run; a change
+  the campaign's status would refuse is still listed, and its operation's own dry run says so.
 
   ## Parameters
 
@@ -363,7 +382,13 @@ defmodule ClickAmbassador.Campaigns do
     * `:name` (string) - body field
     * `:description` (string) - body field
     * `:brand_id` (string) - body field
-    * `:access_mode` (string) - One of: `public`, `application`, `invite_only`.
+    * `:access_mode` (string) - Who may join. After publishing it can only be tightened: public to
+      application or invite_only, application to invite_only One of: `public`, `application`, `invite_only`.
+    * `:listed` (boolean) - Default true. False keeps the campaign out of the marketplace, search,
+      recommendations, the company page and the sitemap, while it runs as before: its address and invite links
+      still open it, and linked campaigns still enter creators in it. A referral program that is part of a
+      listed clipping campaign (campaigns.referral.link) is never listed on its own, whatever this says: it is
+      shown inside that campaign
     * `:starts_at` (DateTime or ISO 8601 string) - body field
     * `:ends_at` (DateTime or ISO 8601 string) - body field
     * `:platforms` (list of string) - body field
@@ -377,7 +402,10 @@ defmodule ClickAmbassador.Campaigns do
     * `:brief` (map) - The creative brief creators work from. Publishing needs `objective`
     * `:currency` (string) - body field
     * `:budget_cents` (integer) - Integer cents
-    * `:listing` (map) - The whole listing, as campaigns.listing.update takes it
+    * `:listing` (map) - The whole listing, as campaigns.listing.update takes it; with `partial`, the fields
+      of it to compare
+    * `:partial` (boolean) - Compare only the fields present in the document, at every depth of `config`,
+      `eligibility`, `brief` and `listing`
 
   Operation `campaigns.diff`; audience business; scope `campaigns:read`; supports `dry_run: true`. Options:
   see `ClickAmbassador`.
@@ -501,8 +529,9 @@ defmodule ClickAmbassador.Campaigns do
   waiting out its hold; with `refund: true` (needs the finance.manage permission) what is unspent now is sent
   back in the same call and the answer's `refund` says how much and by which route. Money reserved for
   earnings on hold is not part of it: what remains of it after the holds returns by itself. A card refund is
-  sent at once; the bank usually shows it within 5 to 10 business days. dry_run=true answers what would be
-  refunded.
+  sent at once; the bank usually shows it within 5 to 10 business days, and the payment provider gives no
+  arrival date, so none is returned: `refund.refunds` carries what it did answer for each payment refunded,
+  its refund id (`providerRefundId`) and `status` at that moment. dry_run=true answers what would be refunded.
 
   ## Parameters
 
@@ -612,8 +641,9 @@ defmodule ClickAmbassador.Campaigns do
   For a completed or cancelled campaign: sends the money paid in and not earned by creators back to the
   original payment methods, newest payment first, and lowers the budget by the same amount. This also happens
   by itself once no earning of the campaign is still waiting out its hold, so calling it is only needed to get
-  the money sooner. Answers refundedCents 0 when nothing is left. Money returns to the business, so nothing
-  counts against the daily spending cap, but money:write is still required.
+  the money sooner. Answers refundedCents 0 when nothing is left. `refunds` carries the payment provider's
+  refund id and status for each payment refunded; it gives no arrival date, so none is returned. Money returns
+  to the business, so nothing counts against the daily spending cap, but money:write is still required.
 
   ## Parameters
 
@@ -905,14 +935,20 @@ defmodule ClickAmbassador.Campaigns.Listing do
   Replace a campaign's listing
 
   Replaces the whole listing with what is sent (read it first with campaigns.listing.get and send it back
-  changed). Images are given as https addresses: cover and up to 8 gallery images. Allowed in every status
-  except archived, also while the campaign runs; it never changes the terms creators agreed to. Free.
+  changed). `headline` and `summary` are shown on the card and the campaign page in place of the campaign's
+  name and description. Images are given as https addresses: cover and up to 8 gallery images. Allowed in
+  every status except archived, also while the campaign runs; it never changes the terms creators agreed to.
+  Free.
 
   ## Parameters
 
     * `id` - path parameter (string)
     * `:sections` (map) - body field
     * `:language` (string) - The language the listing's own text is written in
+    * `:headline` (string) - The listing's title on cards and the campaign page, in place of the campaign
+      name
+    * `:summary` (string) - The listing's description on cards and the campaign page, in place of the
+      campaign description
     * `:translations` (map of map) - The listing's text in other languages, keyed by locale (`es`, `pt-BR`):
       `headline`, `summary`, `highlights`, `faq`, written by the business. The public listing picks one from
       the visitor's browser languages, the creator workspace from the creator's languages; nothing is
@@ -1075,9 +1111,9 @@ defmodule ClickAmbassador.Participations do
   Everyone who joined, applied to or was invited into one campaign, with the creator's public identity. Filter
   by status (`applied` and `pending_approval` are the ones waiting for a decision; `waitlisted` ones are
   accepted and waiting for a seat under eligibility.maxActiveCreators) and by `shortlisted`. Each row carries
-  a `score`, 0 to 100, computed when read from records only (verified audience 20, verified views 25, approval
-  rate 25, completed campaigns 15, a category the campaign asks for 15), with its parts; `sort=score` puts the
-  strongest first. Reads only.
+  a `score`, 0 to 100, computed when read from records only (verified audience 20, which no creator can newly
+  earn: platform analytics are no longer read; verified views 25, approval rate 25, completed campaigns 15, a
+  category the campaign asks for 15), with its parts; `sort=score` puts the strongest first. Reads only.
 
   ## Parameters
 
@@ -2503,9 +2539,9 @@ defmodule ClickAmbassador.Reports.Settings do
   What the organization has scheduled: weekly report, daily digest, data push
 
   The weekly report's day and recipients, the daily Slack or Discord digest (which service, the hour, when it
-  last went out and why it last failed) and the bucket the weekly data push goes to. Secrets (the webhook
-  address, the bucket's secret key) are never returned. Needs a member who manages the organization. Reads
-  only.
+  last went out and why it last failed) and the bucket and the BigQuery dataset the weekly data push goes to.
+  Secrets (the webhook address, the bucket's secret key, the service account's key) are never returned. Needs
+  a member who manages the organization. Reads only.
 
   Operation `reports.settings.get`; audience business; scope `organization:read`. Options: see
   `ClickAmbassador`.
@@ -2646,21 +2682,28 @@ defmodule ClickAmbassador.Exports do
   end
 
   @doc """
-  Export datasets as download links, or push them to the organization's bucket now
+  Export datasets as download links, or push them to the organization's bucket or BigQuery dataset now
 
   Needs a member who manages the organization. `destination: "link"` (default) writes each chosen dataset to
   Click Ambassador's file storage and answers one download address per file, good for 15 minutes
   (`unsupported` on a server without file storage: use exports.get). `destination: "bucket"` writes all four
   datasets to the bucket saved with exports.bucket.set, as `<prefix>/<Monday of this week>/<dataset>.csv`,
   replacing an earlier push of the week: the same push that runs by itself every week; it answers `conflict`
-  without a saved bucket. `earnings` needs the scope finance:read and the finance.manage permission. Files are
-  written for real, so there is no dry run. Direct delivery to BigQuery is not offered: load the CSV files
-  from your bucket.
+  without a saved bucket. `earnings` needs the scope finance:read and the finance.manage permission.
+  `destination: "bigquery"` loads every dataset that has rows into the BigQuery dataset saved with
+  exports.bigquery.set, each into the table of its name (`publications`, `earnings`, `participations`,
+  `conversions`), replacing the table's rows, with one load job per table; `loaded.tables` gives each job's id
+  and its state when it was read once (`PENDING`, `RUNNING` or `DONE`). An error BigQuery reports at once
+  fails the call; a job still running can fail afterwards, which only BigQuery's job history shows. It answers
+  `conflict` without a saved dataset. Click Ambassador has not yet run this load against a real BigQuery
+  project: the requests follow Google's documentation and are tested against a stand-in, so try it with
+  exports.create before relying on the weekly run. Files are written for real, so there is no dry run.
 
   ## Parameters
 
-    * `:datasets` (list of string) - For `link`; a bucket push always writes all four
-    * `:destination` (string) - One of: `link`, `bucket`.
+    * `:datasets` (list of string) - For `link`; a bucket push always writes all four, a BigQuery load every
+      one that has rows
+    * `:destination` (string) - One of: `link`, `bucket`, `bigquery`.
 
   Operation `exports.create`; audience business; scope `analytics:read`. Options: see `ClickAmbassador`.
   """
@@ -2735,6 +2778,68 @@ defmodule ClickAmbassador.Exports.Bucket do
   end
 end
 
+defmodule ClickAmbassador.Exports.Bigquery do
+  @moduledoc "The `exports.bigquery.*` operations."
+
+  @doc """
+  Save the organization's BigQuery dataset for the weekly data load
+
+  Every week (from Monday, UTC) each dataset of exports.get that has rows is loaded into this BigQuery
+  dataset, into the table of its name (`publications`, `earnings`, `participations`, `conversions`): a load
+  job per table that replaces the table's rows, with the column types detected by BigQuery from the CSV.
+  `serviceAccountKey` is the key file (JSON) of a Google service account that may create load jobs in the
+  project (role BigQuery Job User) and write the dataset's tables (BigQuery Data Editor on the dataset); the
+  dataset must exist. Only its `client_email` and `private_key` are kept, encrypted, and the key is never
+  returned; leave it out to keep the saved one. Click Ambassador calls oauth2.googleapis.com and
+  bigquery.googleapis.com and no other address, whatever the key file names. Saving does not contact Google:
+  exports.create with `destination: "bigquery"` loads now and proves the settings. A load that fails is told
+  to the organization's managers and shown as `lastError`. Click Ambassador has not yet run this load against
+  a real BigQuery project: the requests follow Google's documentation and are tested against a stand-in, so
+  try it with exports.create before relying on the weekly run. Needs a member who manages the organization.
+  Free.
+
+  ## Parameters
+
+    * `:project_id` (string, required) - The Google Cloud project id, like acme-analytics
+    * `:dataset` (string, required) - The BigQuery dataset, which must exist
+    * `:service_account_key` (string) - The service account's key file, the JSON text as Google gave it.
+      Required the first time
+
+  Operation `exports.bigquery.set`; audience business; scope `organization:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
+  """
+  @spec set(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.ReportingSettings.t()} | {:error, ClickAmbassador.Error.t()}
+  def set(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "exports.bigquery.set", %{}, params, opts, fn body -> ClickAmbassador.Models.ReportingSettings.from_map(body["data"]) end)
+  end
+
+  @doc "Like `set/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec set!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.ReportingSettings.t()
+  def set!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(set(client, params, opts))
+  end
+
+  @doc """
+  Forget the organization's BigQuery dataset and stop the weekly load
+
+  Deletes the saved project, dataset and service-account key. Nothing more is loaded; tables already in
+  BigQuery are not touched.
+
+  Operation `exports.bigquery.remove`; audience business; scope `organization:write`; destructive; supports
+  `dry_run: true`. Options: see `ClickAmbassador`.
+  """
+  @spec remove(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.ReportingSettings.t()} | {:error, ClickAmbassador.Error.t()}
+  def remove(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "exports.bigquery.remove", %{}, params, opts, fn body -> ClickAmbassador.Models.ReportingSettings.from_map(body["data"]) end)
+  end
+
+  @doc "Like `remove/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec remove!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.ReportingSettings.t()
+  def remove!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(remove(client, params, opts))
+  end
+end
+
 defmodule ClickAmbassador.Creators do
   @moduledoc "The `creators.*` operations."
 
@@ -2757,9 +2862,10 @@ defmodule ClickAmbassador.Creators do
     * `:audience_country` (string) - Creators who say part of their audience is in this country
       (self-reported)
     * `:min_audience_percent` (integer) - With audienceCountry: at least this percent there; 1 when absent
-    * `:verified_audience` (boolean) - Only creators whose audience figures were read from a connected
-      account's own analytics (`audience.verified`), not stated by the creator. With audienceCountry, the
-      country filter then runs on verified figures only
+    * `:verified_audience` (boolean) - Only creators whose audience figures were read from a platform's own
+      analytics (`audience.verified`), not stated by the creator. Platform analytics are no longer read, so no
+      creator can newly get this: only figures read from a YouTube channel earlier carry it. With
+      audienceCountry, the country filter then runs on verified figures only
     * `:language` (string) - query parameter
     * `:verified` (boolean) - query parameter
     * `:min_verified_views` (integer) - query parameter
@@ -5046,10 +5152,11 @@ defmodule ClickAmbassador.Organization.Verification do
   Returns a DNS TXT record to create on the domain of the organization's website (set `website` first). Once
   it is there, call organization.verification.check. Calling this again for the same domain returns the same
   record; changing the website afterwards ends the check and a verification made this way. The only method
-  here is DNS. Needs a member who manages the organization. Free.
+  here is DNS. Needs a member who manages the organization. Free. There is no dry run: the record's value is
+  made and stored by this call, and one from a call that stores nothing would never verify.
 
-  Operation `organization.verification.start`; audience business; scope `organization:write`; supports
-  `dry_run: true`. Options: see `ClickAmbassador`.
+  Operation `organization.verification.start`; audience business; scope `organization:write`. Options: see
+  `ClickAmbassador`.
   """
   @spec start(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.VerificationRecord.t()} | {:error, ClickAmbassador.Error.t()}
   def start(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
@@ -5565,8 +5672,7 @@ defmodule ClickAmbassador.SocialAccounts do
   The creator's social accounts and their verification state
 
   Each account with whether ownership is proven and how, whether the follower count is the platform's own, and
-  the pending bio code if verification was started. Also the status read after social_accounts.connect.start:
-  `oauthConnected` turns true once the creator finished signing in. Reads only.
+  the pending bio code if verification was started. Reads only.
 
   Operation `social_accounts.list`; audience creator; scope `profile:read`. Options: see `ClickAmbassador`.
   """
@@ -5585,8 +5691,8 @@ defmodule ClickAmbassador.SocialAccounts do
   Add a social account
 
   Adds an account from a handle or profile link. Ownership starts unproven and a follower count given here is
-  self-reported; prove ownership with social_accounts.verification.start (bio code) or
-  social_accounts.connect.start (platform sign-in). An account another creator has verified answers 409.
+  self-reported; prove ownership with social_accounts.verification.start (a code in the bio). An account
+  another creator has verified answers 409.
 
   ## Parameters
 
@@ -5610,8 +5716,8 @@ defmodule ClickAmbassador.SocialAccounts do
   @doc """
   Remove a social account
 
-  Deletes one of the creator's social accounts with its verification and stored platform sign-in. Publications
-  already submitted from it stay. Adding it again starts unverified.
+  Deletes one of the creator's social accounts with its verification. Publications already submitted from it
+  stay. Adding it again starts unverified.
 
   ## Parameters
 
@@ -5684,95 +5790,6 @@ defmodule ClickAmbassador.SocialAccounts.Verification do
   @spec check!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.SocialAccountsVerificationCheckData.t()
   def check!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
     ClickAmbassador.Client.unwrap!(check(client, id, params, opts))
-  end
-end
-
-defmodule ClickAmbassador.SocialAccounts.MessageCode do
-  @moduledoc "The `social_accounts.message_code.*` operations."
-
-  import Kernel, except: [send: 2]
-
-  @doc """
-  Send a code to the account as a direct message
-
-  Sends a code to the account as a direct message from Click Ambassador's own account on that platform
-  (Instagram today); the creator reads it there and gives it to social_accounts.message_code.confirm. It
-  arrives within a few minutes and may land in message requests. The code is never returned here. A new one
-  can be sent every two minutes (429 before that), and it lasts 30 minutes. Platforms where no message can be
-  sent answer 422 `unsupported`: use the bio code or sign-in.
-
-  ## Parameters
-
-    * `id` - path parameter (string)
-
-  Operation `social_accounts.message_code.send`; audience creator; scope `profile:write`. Options: see
-  `ClickAmbassador`.
-  """
-  @spec send(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.SocialAccountsMessageCodeSendData.t()} | {:error, ClickAmbassador.Error.t()}
-  def send(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
-    ClickAmbassador.Client.call(client, "social_accounts.message_code.send", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.SocialAccountsMessageCodeSendData.from_map(body["data"]) end)
-  end
-
-  @doc "Like `send/4`, but returns the value or raises `ClickAmbassador.Error`."
-  @spec send!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.SocialAccountsMessageCodeSendData.t()
-  def send!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
-    ClickAmbassador.Client.unwrap!(send(client, id, params, opts))
-  end
-
-  @doc """
-  Confirm the code received by direct message
-
-  `verified: true` proves the account is the creator's (`ownershipProof: dm_code`); the follower count stays
-  self-reported. `false` means the code is wrong; five wrong tries void it and a new one must be sent.
-
-  ## Parameters
-
-    * `id` - path parameter (string)
-    * `:code` (string, required) - body field
-
-  Operation `social_accounts.message_code.confirm`; audience creator; scope `profile:write`. Options: see
-  `ClickAmbassador`.
-  """
-  @spec confirm(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.SocialAccountsMessageCodeConfirmData.t()} | {:error, ClickAmbassador.Error.t()}
-  def confirm(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
-    ClickAmbassador.Client.call(client, "social_accounts.message_code.confirm", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.SocialAccountsMessageCodeConfirmData.from_map(body["data"]) end)
-  end
-
-  @doc "Like `confirm/4`, but returns the value or raises `ClickAmbassador.Error`."
-  @spec confirm!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.SocialAccountsMessageCodeConfirmData.t()
-  def confirm!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
-    ClickAmbassador.Client.unwrap!(confirm(client, id, params, opts))
-  end
-end
-
-defmodule ClickAmbassador.SocialAccounts.Connect do
-  @moduledoc "The `social_accounts.connect.*` operations."
-
-  @doc """
-  Start connecting an account by signing in with the platform
-
-  Returns the URL where the creator signs in with TikTok, Instagram, YouTube, Facebook or X. A person must
-  open it in a browser where they are signed in to Click Ambassador as this creator; an agent cannot finish
-  this step. It expires after a few minutes. Afterwards social_accounts.list shows the account with
-  `oauthConnected: true`. Changes nothing until the person completes it; answers 501 for a platform that is
-  not configured.
-
-  ## Parameters
-
-    * `:platform` (string, required) - One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
-
-  Operation `social_accounts.connect.start`; audience creator; scope `profile:write`. Options: see
-  `ClickAmbassador`.
-  """
-  @spec start(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.SocialAccountsConnectStartData.t()} | {:error, ClickAmbassador.Error.t()}
-  def start(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
-    ClickAmbassador.Client.call(client, "social_accounts.connect.start", %{}, params, opts, fn body -> ClickAmbassador.Models.SocialAccountsConnectStartData.from_map(body["data"]) end)
-  end
-
-  @doc "Like `start/3`, but returns the value or raises `ClickAmbassador.Error`."
-  @spec start!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.SocialAccountsConnectStartData.t()
-  def start!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
-    ClickAmbassador.Client.unwrap!(start(client, params, opts))
   end
 end
 
@@ -7760,8 +7777,9 @@ defmodule ClickAmbassador.PayoutProfile do
       and only ever returned masked
     * `:payout_currency` (string) - ISO 4217
     * `:min_threshold_cents` (integer) - Not below the platform minimum (creator.balance.get)
-    * `:schedule` (string) - on_request: only creator.payouts.request pays. weekly: Mondays. monthly: the
-      1st One of: `on_request`, `weekly`, `monthly`.
+    * `:schedule` (string) - on_request (the default): earnings from every campaign wait in one balance
+      until creator.payouts.request withdraws them. weekly: withdrawn automatically on Mondays. monthly: on
+      the 1st. Nothing below the minimum goes out either way One of: `on_request`, `weekly`, `monthly`.
 
   Operation `payout_profile.update`; audience creator; scope `payouts:write`, `money:write`; moves money (also
   needs `money:write`). Options: see `ClickAmbassador`.
@@ -7844,8 +7862,10 @@ defmodule ClickAmbassador.Public.Campaigns do
   Browse campaigns open to creators
 
   The public marketplace: running campaigns anyone may join or apply to, from organizations in good standing.
-  Invite-only and unpublished campaigns never appear. Needs no credentials. A creator token gets the same list
-  with its own participation status and more filters from marketplace.campaigns.search.
+  Invite-only, unpublished and unlisted campaigns never appear, and a referral program that is part of a
+  clipping campaign is shown inside that one (`headline.referral`), not as its own entry. Needs no
+  credentials. A creator token gets the same list with its own participation status and more filters from
+  marketplace.campaigns.search.
 
   ## Parameters
 
@@ -7887,7 +7907,9 @@ defmodule ClickAmbassador.Public.Campaigns do
   One public campaign: brief, terms and requirements
 
   The offer page of a listed campaign: the brief, what a creator earns, who qualifies, application questions
-  and perks. A campaign that is not publicly listed reads as not found. Needs no credentials.
+  and perks. Also opens an unlisted campaign (`listed: false`) and a referral program shown inside a clipping
+  campaign (`headline.partOf`). A campaign that is not running, or is invite-only, reads as not found. Needs
+  no credentials.
 
   ## Parameters
 

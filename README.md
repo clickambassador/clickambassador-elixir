@@ -18,7 +18,7 @@ The package is not on hex.pm yet. Install it from this repository, pinned to a r
 # mix.exs
 defp deps do
   [
-    {:clickambassador, github: "clickambassador/clickambassador-elixir", tag: "v0.1.1"}
+    {:clickambassador, github: "clickambassador/clickambassador-elixir", tag: "v0.1.2"}
   ]
 end
 ```
@@ -210,7 +210,7 @@ Set `@version` in `mix.exs`, add a CHANGELOG entry, then push a `v<version>` tag
 package tarball, attests its build provenance and attaches it to a GitHub Release. Verify a downloaded tarball with:
 
 ```sh
-gh attestation verify clickambassador-0.1.1.tar --repo clickambassador/clickambassador-elixir
+gh attestation verify clickambassador-0.1.2.tar --repo clickambassador/clickambassador-elixir
 ```
 
 Publishing to hex.pm is off until the owner sets it up, once:
@@ -221,7 +221,7 @@ Publishing to hex.pm is off until the owner sets it up, once:
 3. Add it to this repository as the Actions secret `HEX_API_KEY` (Settings > Secrets and variables > Actions).
 
 From then on every `v*` tag is published by the workflow (`mix hex.publish --yes`, package and documentation). To
-publish 0.1.1 after adding the secret, run `mix hex.publish` from a checkout of the `v0.1.1` tag.
+publish 0.1.2 after adding the secret, run `mix hex.publish` from a checkout of the `v0.1.2` tag.
 
 ## Links
 
