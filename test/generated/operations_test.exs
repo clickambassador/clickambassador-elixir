@@ -73,6 +73,12 @@ defmodule ClickAmbassador.Generated.OperationsTest do
     Fixture.verify(f)
   end
 
+  test "campaigns.diff" do
+    f = Fixture.new("campaigns.diff")
+    assert {:ok, _} = ClickAmbassador.Campaigns.diff(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
   test "campaigns.publish" do
     f = Fixture.new("campaigns.publish")
     assert {:ok, _} = ClickAmbassador.Campaigns.publish(f.client, "id-id", f.params)
@@ -103,6 +109,24 @@ defmodule ClickAmbassador.Generated.OperationsTest do
     Fixture.verify(f)
   end
 
+  test "campaigns.terms.update" do
+    f = Fixture.new("campaigns.terms.update")
+    assert {:ok, _} = ClickAmbassador.Campaigns.Terms.update(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "campaigns.terms.list" do
+    f = Fixture.new("campaigns.terms.list")
+    assert {:ok, _} = ClickAmbassador.Campaigns.Terms.list(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "campaigns.referral.link" do
+    f = Fixture.new("campaigns.referral.link")
+    assert {:ok, _} = ClickAmbassador.Campaigns.Referral.link(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
   test "campaigns.resume" do
     f = Fixture.new("campaigns.resume")
     assert {:ok, _} = ClickAmbassador.Campaigns.resume(f.client, "id-id", f.params)
@@ -118,6 +142,12 @@ defmodule ClickAmbassador.Generated.OperationsTest do
   test "campaigns.cancel" do
     f = Fixture.new("campaigns.cancel")
     assert {:ok, _} = ClickAmbassador.Campaigns.cancel(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "campaigns.clone" do
+    f = Fixture.new("campaigns.clone")
+    assert {:ok, _} = ClickAmbassador.Campaigns.clone(f.client, "id-id", f.params)
     Fixture.verify(f)
   end
 
@@ -199,6 +229,12 @@ defmodule ClickAmbassador.Generated.OperationsTest do
     Fixture.verify(f)
   end
 
+  test "participations.shortlist.set" do
+    f = Fixture.new("participations.shortlist.set")
+    assert {:ok, _} = ClickAmbassador.Participations.Shortlist.set(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
   test "participations.tags.set" do
     f = Fixture.new("participations.tags.set")
     assert {:ok, _} = ClickAmbassador.Participations.Tags.set(f.client, "id-id", f.params)
@@ -214,6 +250,24 @@ defmodule ClickAmbassador.Generated.OperationsTest do
   test "participations.activity_bonus.pay" do
     f = Fixture.new("participations.activity_bonus.pay")
     assert {:ok, _} = ClickAmbassador.Participations.ActivityBonus.pay(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "rate_cards.list" do
+    f = Fixture.new("rate_cards.list")
+    assert {:ok, _} = ClickAmbassador.RateCards.list(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "rate_cards.save" do
+    f = Fixture.new("rate_cards.save")
+    assert {:ok, _} = ClickAmbassador.RateCards.save(f.client, "id-rateCardId", f.params)
+    Fixture.verify(f)
+  end
+
+  test "rate_cards.delete" do
+    f = Fixture.new("rate_cards.delete")
+    assert {:ok, _} = ClickAmbassador.RateCards.delete(f.client, "id-rateCardId", f.params)
     Fixture.verify(f)
   end
 
@@ -238,6 +292,12 @@ defmodule ClickAmbassador.Generated.OperationsTest do
   test "invitations.resend" do
     f = Fixture.new("invitations.resend")
     assert {:ok, _} = ClickAmbassador.Invitations.resend(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "invitations.stats" do
+    f = Fixture.new("invitations.stats")
+    assert {:ok, _} = ClickAmbassador.Invitations.stats(f.client, f.params)
     Fixture.verify(f)
   end
 
@@ -283,6 +343,24 @@ defmodule ClickAmbassador.Generated.OperationsTest do
     Fixture.verify(f)
   end
 
+  test "publications.by_angle" do
+    f = Fixture.new("publications.by_angle")
+    assert {:ok, _} = ClickAmbassador.Publications.by_angle(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "publications.ad_codes.list" do
+    f = Fixture.new("publications.ad_codes.list")
+    assert {:ok, _} = ClickAmbassador.Publications.AdCodes.list(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "publications.ad_code.mark_used" do
+    f = Fixture.new("publications.ad_code.mark_used")
+    assert {:ok, _} = ClickAmbassador.Publications.AdCode.mark_used(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
   test "publications.review" do
     f = Fixture.new("publications.review")
     assert {:ok, _} = ClickAmbassador.Publications.review(f.client, "id-id", f.params)
@@ -292,6 +370,12 @@ defmodule ClickAmbassador.Generated.OperationsTest do
   test "publications.get" do
     f = Fixture.new("publications.get")
     assert {:ok, _} = ClickAmbassador.Publications.get(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "publications.views.approve" do
+    f = Fixture.new("publications.views.approve")
+    assert {:ok, _} = ClickAmbassador.Publications.Views.approve(f.client, "id-id", f.params)
     Fixture.verify(f)
   end
 
@@ -343,6 +427,12 @@ defmodule ClickAmbassador.Generated.OperationsTest do
     Fixture.verify(f)
   end
 
+  test "campaigns.budget.lower" do
+    f = Fixture.new("campaigns.budget.lower")
+    assert {:ok, _} = ClickAmbassador.Campaigns.Budget.lower(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
   test "campaigns.refund" do
     f = Fixture.new("campaigns.refund")
     assert {:ok, _} = ClickAmbassador.Campaigns.refund(f.client, "id-id", f.params)
@@ -373,6 +463,18 @@ defmodule ClickAmbassador.Generated.OperationsTest do
     Fixture.verify(f)
   end
 
+  test "analytics.campaign.funnel.get" do
+    f = Fixture.new("analytics.campaign.funnel.get")
+    assert {:ok, _} = ClickAmbassador.Analytics.Campaign.Funnel.get(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "analytics.campaign.clips.get" do
+    f = Fixture.new("analytics.campaign.clips.get")
+    assert {:ok, _} = ClickAmbassador.Analytics.Campaign.Clips.get(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
   test "analytics.campaign.get" do
     f = Fixture.new("analytics.campaign.get")
     assert {:ok, _} = ClickAmbassador.Analytics.Campaign.get(f.client, "id-id", f.params)
@@ -382,6 +484,60 @@ defmodule ClickAmbassador.Generated.OperationsTest do
   test "analytics.organization.get" do
     f = Fixture.new("analytics.organization.get")
     assert {:ok, _} = ClickAmbassador.Analytics.Organization.get(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "reports.campaigns.get" do
+    f = Fixture.new("reports.campaigns.get")
+    assert {:ok, _} = ClickAmbassador.Reports.Campaigns.get(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "reports.settings.get" do
+    f = Fixture.new("reports.settings.get")
+    assert {:ok, _} = ClickAmbassador.Reports.Settings.get(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "reports.schedule.set" do
+    f = Fixture.new("reports.schedule.set")
+    assert {:ok, _} = ClickAmbassador.Reports.Schedule.set(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "reports.digest.set" do
+    f = Fixture.new("reports.digest.set")
+    assert {:ok, _} = ClickAmbassador.Reports.Digest.set(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "reports.digest.test" do
+    f = Fixture.new("reports.digest.test")
+    assert {:ok, _} = ClickAmbassador.Reports.Digest.test(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "exports.get" do
+    f = Fixture.new("exports.get")
+    assert {:ok, _} = ClickAmbassador.Exports.get(f.client, "id-dataset", f.params)
+    Fixture.verify(f)
+  end
+
+  test "exports.create" do
+    f = Fixture.new("exports.create")
+    assert {:ok, _} = ClickAmbassador.Exports.create(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "exports.bucket.set" do
+    f = Fixture.new("exports.bucket.set")
+    assert {:ok, _} = ClickAmbassador.Exports.Bucket.set(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "exports.bucket.remove" do
+    f = Fixture.new("exports.bucket.remove")
+    assert {:ok, _} = ClickAmbassador.Exports.Bucket.remove(f.client, f.params)
     Fixture.verify(f)
   end
 
@@ -490,6 +646,60 @@ defmodule ClickAmbassador.Generated.OperationsTest do
   test "saved_searches.delete" do
     f = Fixture.new("saved_searches.delete")
     assert {:ok, _} = ClickAmbassador.SavedSearches.delete(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "creators.similar" do
+    f = Fixture.new("creators.similar")
+    assert {:ok, _} = ClickAmbassador.Creators.similar(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "creator_fields.list" do
+    f = Fixture.new("creator_fields.list")
+    assert {:ok, _} = ClickAmbassador.CreatorFields.list(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "creator_fields.set" do
+    f = Fixture.new("creator_fields.set")
+    assert {:ok, _} = ClickAmbassador.CreatorFields.set(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "creator_tasks.list" do
+    f = Fixture.new("creator_tasks.list")
+    assert {:ok, _} = ClickAmbassador.CreatorTasks.list(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "creator_tasks.create" do
+    f = Fixture.new("creator_tasks.create")
+    assert {:ok, _} = ClickAmbassador.CreatorTasks.create(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "creator_tasks.update" do
+    f = Fixture.new("creator_tasks.update")
+    assert {:ok, _} = ClickAmbassador.CreatorTasks.update(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "creator_tasks.delete" do
+    f = Fixture.new("creator_tasks.delete")
+    assert {:ok, _} = ClickAmbassador.CreatorTasks.delete(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "creators.export" do
+    f = Fixture.new("creators.export")
+    assert {:ok, _} = ClickAmbassador.Creators.export(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "creators.import" do
+    f = Fixture.new("creators.import")
+    assert {:ok, _} = ClickAmbassador.Creators.import_(f.client, f.params)
     Fixture.verify(f)
   end
 
@@ -787,6 +997,30 @@ defmodule ClickAmbassador.Generated.OperationsTest do
     Fixture.verify(f)
   end
 
+  test "organization.page.sources" do
+    f = Fixture.new("organization.page.sources")
+    assert {:ok, _} = ClickAmbassador.Organization.Page.sources(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "organization.page.analytics" do
+    f = Fixture.new("organization.page.analytics")
+    assert {:ok, _} = ClickAmbassador.Organization.Page.analytics(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "organization.verification.start" do
+    f = Fixture.new("organization.verification.start")
+    assert {:ok, _} = ClickAmbassador.Organization.Verification.start(f.client, f.params)
+    Fixture.verify(f)
+  end
+
+  test "organization.verification.check" do
+    f = Fixture.new("organization.verification.check")
+    assert {:ok, _} = ClickAmbassador.Organization.Verification.check(f.client, f.params)
+    Fixture.verify(f)
+  end
+
   test "organization.campaign_defaults.get" do
     f = Fixture.new("organization.campaign_defaults.get")
     assert {:ok, _} = ClickAmbassador.Organization.CampaignDefaults.get(f.client, f.params)
@@ -871,6 +1105,12 @@ defmodule ClickAmbassador.Generated.OperationsTest do
     Fixture.verify(f)
   end
 
+  test "profile.referrals.get" do
+    f = Fixture.new("profile.referrals.get")
+    assert {:ok, _} = ClickAmbassador.Profile.Referrals.get(f.client, f.params)
+    Fixture.verify(f)
+  end
+
   test "profile.trust.get" do
     f = Fixture.new("profile.trust.get")
     assert {:ok, _} = ClickAmbassador.Profile.Trust.get(f.client, f.params)
@@ -916,6 +1156,18 @@ defmodule ClickAmbassador.Generated.OperationsTest do
   test "social_accounts.verification.check" do
     f = Fixture.new("social_accounts.verification.check")
     assert {:ok, _} = ClickAmbassador.SocialAccounts.Verification.check(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "social_accounts.message_code.send" do
+    f = Fixture.new("social_accounts.message_code.send")
+    assert {:ok, _} = ClickAmbassador.SocialAccounts.MessageCode.send(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "social_accounts.message_code.confirm" do
+    f = Fixture.new("social_accounts.message_code.confirm")
+    assert {:ok, _} = ClickAmbassador.SocialAccounts.MessageCode.confirm(f.client, "id-id", f.params)
     Fixture.verify(f)
   end
 
@@ -1126,6 +1378,12 @@ defmodule ClickAmbassador.Generated.OperationsTest do
   test "creator.publications.ad_code.set" do
     f = Fixture.new("creator.publications.ad_code.set")
     assert {:ok, _} = ClickAmbassador.Creator.Publications.AdCode.set(f.client, "id-id", f.params)
+    Fixture.verify(f)
+  end
+
+  test "creator.campaigns.clips.funnel" do
+    f = Fixture.new("creator.campaigns.clips.funnel")
+    assert {:ok, _} = ClickAmbassador.Creator.Campaigns.Clips.funnel(f.client, "id-id", f.params)
     Fixture.verify(f)
   end
 

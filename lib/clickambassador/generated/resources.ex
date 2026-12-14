@@ -298,8 +298,16 @@ defmodule ClickAmbassador.Campaigns do
   Update a draft, paused or budget-exhausted campaign
 
   Changes the fields sent and leaves the rest. Only a draft, paused or budget-exhausted campaign can be
-  edited; a running one must be paused first (campaigns.pause). A connected program's credentials cannot be
-  written here.
+  edited; a running one must be paused first (campaigns.pause). After publishing, `config` is fixed here:
+  rates, caps and the other money terms of a clipping campaign change with campaigns.terms.update, on a
+  running campaign too. The one exception is `{"config": {"onBudgetExhausted": "pause" | "end"}}` sent alone:
+  it changes on any published campaign, running too, and `end` on a campaign whose budget is already used up
+  completes it at once. Two more travel alone the same way: `{"config": {"funding": {"autoTopUp": {belowCents,
+  amountCents, maxPerMonthCents?}}}}` (or `autoTopUp: null` to switch it off) changes the automatic top-up of
+  a rolling-funded campaign in any published status, running too, and nothing else of `funding`; `{"config":
+  {"controls": [...]}}` replaces the rules of a published ambassador campaign while it is paused or
+  budget-exhausted (a clipping campaign's controls change with campaigns.terms.update). A connected program's
+  credentials cannot be written here.
 
   ## Parameters
 
@@ -322,7 +330,8 @@ defmodule ClickAmbassador.Campaigns do
     * `:currency` (string) - body field
     * `:budget_cents` (integer) - Integer cents
 
-  Operation `campaigns.update`; audience business; scope `campaigns:write`. Options: see `ClickAmbassador`.
+  Operation `campaigns.update`; audience business; scope `campaigns:write`; supports `dry_run: true`. Options:
+  see `ClickAmbassador`.
   """
   @spec update(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Campaign.t()} | {:error, ClickAmbassador.Error.t()}
   def update(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -333,6 +342,55 @@ defmodule ClickAmbassador.Campaigns do
   @spec update!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.Campaign.t()
   def update!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
     ClickAmbassador.Client.unwrap!(update(client, id, params, opts))
+  end
+
+  @doc """
+  Compare a campaign document with the live campaign, changing nothing
+
+  Send the campaign as you want it (the fields of campaigns.update, and `listing` as campaigns.listing.update
+  takes it); the answer lists every field that differs, with its value now (`from`), in the document (`to`)
+  and the operation that would make the change (`via`): campaigns.update, campaigns.terms.update for the money
+  terms of a published clipping campaign, campaigns.listing.update, campaigns.fund or campaigns.budget.lower
+  for the budget of a published one. Only the fields sent are compared; an object sent (`config`,
+  `eligibility`, `brief`, `listing`) stands for the whole object, so a field it leaves out reads as removed
+  (`to: null`). Defaults, key order and date spelling make no difference. A connected referral program is not
+  part of the document. Needs the permission to manage campaigns. Nothing is changed, with or without dry_run;
+  a change the campaign's status would refuse is still listed, and its operation's own dry run says so.
+
+  ## Parameters
+
+    * `id` - path parameter (string)
+    * `:name` (string) - body field
+    * `:description` (string) - body field
+    * `:brand_id` (string) - body field
+    * `:access_mode` (string) - One of: `public`, `application`, `invite_only`.
+    * `:starts_at` (DateTime or ISO 8601 string) - body field
+    * `:ends_at` (DateTime or ISO 8601 string) - body field
+    * `:platforms` (list of string) - body field
+    * `:industry` (string) - A category slug from public.categories.list, like `ecommerce`; other text is
+      kept as written
+    * `:eligibility` (map) - Who may join. Every field is optional; an empty object lets anyone in
+    * `:config` (any JSON value) - Pay rules, by campaign type. Clipping: `cpmCents` is required to publish.
+      Ambassador: `destinationUrl`, `conversionEvent`, `model` and `product.name` are; its `program` is set
+      with campaigns.program.connect, not here. Amounts are integer cents, rates basis points (2000 = 20%) A
+      clipping campaign: paid per 1,000 verified views An ambassador campaign: paid per referred conversion
+    * `:brief` (map) - The creative brief creators work from. Publishing needs `objective`
+    * `:currency` (string) - body field
+    * `:budget_cents` (integer) - Integer cents
+    * `:listing` (map) - The whole listing, as campaigns.listing.update takes it
+
+  Operation `campaigns.diff`; audience business; scope `campaigns:read`; supports `dry_run: true`. Options:
+  see `ClickAmbassador`.
+  """
+  @spec diff(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CampaignDiff.t()} | {:error, ClickAmbassador.Error.t()}
+  def diff(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "campaigns.diff", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.CampaignDiff.from_map(body["data"]) end)
+  end
+
+  @doc "Like `diff/4`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec diff!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.CampaignDiff.t()
+  def diff!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(diff(client, id, params, opts))
   end
 
   @doc """
@@ -371,7 +429,8 @@ defmodule ClickAmbassador.Campaigns do
 
     * `id` - path parameter (string)
 
-  Operation `campaigns.pause`; audience business; scope `campaigns:write`. Options: see `ClickAmbassador`.
+  Operation `campaigns.pause`; audience business; scope `campaigns:write`; supports `dry_run: true`. Options:
+  see `ClickAmbassador`.
   """
   @spec pause(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Campaign.t()} | {:error, ClickAmbassador.Error.t()}
   def pause(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -395,7 +454,8 @@ defmodule ClickAmbassador.Campaigns do
 
     * `id` - path parameter (string)
 
-  Operation `campaigns.resume`; audience business; scope `campaigns:write`. Options: see `ClickAmbassador`.
+  Operation `campaigns.resume`; audience business; scope `campaigns:write`; supports `dry_run: true`. Options:
+  see `ClickAmbassador`.
   """
   @spec resume(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Campaign.t()} | {:error, ClickAmbassador.Error.t()}
   def resume(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -419,8 +479,8 @@ defmodule ClickAmbassador.Campaigns do
 
     * `id` - path parameter (string)
 
-  Operation `campaigns.complete`; audience business; scope `campaigns:write`; destructive. Options: see
-  `ClickAmbassador`.
+  Operation `campaigns.complete`; audience business; scope `campaigns:write`; destructive; supports `dry_run:
+  true`. Options: see `ClickAmbassador`.
   """
   @spec complete(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Campaign.t()} | {:error, ClickAmbassador.Error.t()}
   def complete(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -434,27 +494,61 @@ defmodule ClickAmbassador.Campaigns do
   end
 
   @doc """
-  Cancel a campaign
+  Cancel a campaign, optionally refunding its unspent budget at once
 
-  Calls a campaign off before or while it runs. Creators are told, nothing more is earned, earnings already
-  recorded stay owed, and the unspent budget can be returned with campaigns.refund. Cannot be undone.
+  Calls a campaign off before or while it runs. Creators are told, nothing more is earned, and earnings
+  already recorded stay owed. Cannot be undone. The unspent budget returns by itself once no earning is still
+  waiting out its hold; with `refund: true` (needs the finance.manage permission) what is unspent now is sent
+  back in the same call and the answer's `refund` says how much and by which route. Money reserved for
+  earnings on hold is not part of it: what remains of it after the holds returns by itself. A card refund is
+  sent at once; the bank usually shows it within 5 to 10 business days. dry_run=true answers what would be
+  refunded.
 
   ## Parameters
 
     * `id` - path parameter (string)
+    * `:refund` (boolean) - Also send the unspent budget back now
 
-  Operation `campaigns.cancel`; audience business; scope `campaigns:write`; destructive. Options: see
-  `ClickAmbassador`.
+  Operation `campaigns.cancel`; audience business; scope `campaigns:write`; destructive; supports `dry_run:
+  true`. Options: see `ClickAmbassador`.
   """
-  @spec cancel(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Campaign.t()} | {:error, ClickAmbassador.Error.t()}
+  @spec cancel(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CampaignsCancelData.t()} | {:error, ClickAmbassador.Error.t()}
   def cancel(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
-    ClickAmbassador.Client.call(client, "campaigns.cancel", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.Campaign.from_map(body["data"]) end)
+    ClickAmbassador.Client.call(client, "campaigns.cancel", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.CampaignsCancelData.from_map(body["data"]) end)
   end
 
   @doc "Like `cancel/4`, but returns the value or raises `ClickAmbassador.Error`."
-  @spec cancel!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.Campaign.t()
+  @spec cancel!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.CampaignsCancelData.t()
   def cancel!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
     ClickAmbassador.Client.unwrap!(cancel(client, id, params, opts))
+  end
+
+  @doc """
+  Copy a campaign into a new draft
+
+  Creates a draft with the source campaign's type, description, brand, access mode, platforms, eligibility,
+  config, brief, listing and its own assets, in any status of the source. The planned budget is the source's
+  budget. Not copied: start and end dates, money paid in, participants, invitations, and a connected Referalli
+  program (its credentials belong to one campaign: set it again with campaigns.program.connect). Nothing is
+  visible to creators and no money moves until the draft is funded and published.
+
+  ## Parameters
+
+    * `id` - path parameter (string)
+    * `:name` (string) - The copy's name; `Copy of <name>` when absent
+
+  Operation `campaigns.clone`; audience business; scope `campaigns:write`; supports `dry_run: true`. Options:
+  see `ClickAmbassador`.
+  """
+  @spec clone(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Campaign.t()} | {:error, ClickAmbassador.Error.t()}
+  def clone(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "campaigns.clone", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.Campaign.from_map(body["data"]) end)
+  end
+
+  @doc "Like `clone/4`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec clone!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.Campaign.t()
+  def clone!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(clone(client, id, params, opts))
   end
 
   @doc """
@@ -467,7 +561,8 @@ defmodule ClickAmbassador.Campaigns do
 
     * `id` - path parameter (string)
 
-  Operation `campaigns.archive`; audience business; scope `campaigns:write`. Options: see `ClickAmbassador`.
+  Operation `campaigns.archive`; audience business; scope `campaigns:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec archive(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Campaign.t()} | {:error, ClickAmbassador.Error.t()}
   def archive(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -678,6 +773,107 @@ defmodule ClickAmbassador.Campaigns.Program do
   end
 end
 
+defmodule ClickAmbassador.Campaigns.Terms do
+  @moduledoc "The `campaigns.terms.*` operations."
+
+  @doc """
+  Change the rates and caps of a published clipping campaign
+
+  Changes money terms while the campaign runs (no pause needed): cpmCents, cpmCentsByPlatform,
+  cpmCentsByCountry, countryRateBasis, tiers, minQualifyingViews, publicationBonusCents,
+  creatorReferralBonusCents, milestones, maxPayoutPerPublicationCents, maxPayoutPerCreatorCents,
+  viewWindowDays, keepUpDays, controls, boosts, pools, cpmBoost, payout. Send only the fields to change; null
+  removes one. With no creator joined it applies at once (`kind: edit`). A change in creators' favour on every
+  field (a higher rate or bonus, a higher or removed cap, a lower view minimum) is a `raise`: it applies at
+  once, to clips already submitted too. Anything else is a `cut`: it waits `noticeDays` (7 when absent, 3 at
+  least), the listing shows the coming change, creators who joined are notified (webhook
+  campaign.terms_changed) and may leave, and it then applies only to clips submitted from that moment; clips
+  submitted before keep the terms they had (`termsVersion` on a publication). A change still waiting is
+  replaced by a new one. Use dry_run to see which kind a change would be and when it would apply.
+
+  ## Parameters
+
+    * `id` - path parameter (string)
+    * `:config` (map, required) - The terms to change
+    * `:notice_days` (integer) - For a cut: days until it applies; 7 when absent
+    * `:effective_at` (DateTime or ISO 8601 string) - For a cut: the moment it applies, instead of
+      noticeDays; at least 3 days ahead
+
+  Operation `campaigns.terms.update`; audience business; scope `campaigns:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
+  """
+  @spec update(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CampaignTermsVersion.t()} | {:error, ClickAmbassador.Error.t()}
+  def update(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "campaigns.terms.update", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.CampaignTermsVersion.from_map(body["data"]) end)
+  end
+
+  @doc "Like `update/4`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec update!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.CampaignTermsVersion.t()
+  def update!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(update(client, id, params, opts))
+  end
+
+  @doc """
+  Every version of a campaign's money terms
+
+  The terms' history, oldest first: what changed, when it took or takes effect, and whether it is in force
+  (`appliedAt`). Empty when the terms never changed since publishing; the campaign's `termsVersion` names the
+  version in force.
+
+  ## Parameters
+
+    * `id` - path parameter (string)
+
+  Operation `campaigns.terms.list`; audience business; scope `campaigns:read`. Options: see `ClickAmbassador`.
+  """
+  @spec list(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, [ClickAmbassador.Models.CampaignTermsVersion.t()]} | {:error, ClickAmbassador.Error.t()}
+  def list(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "campaigns.terms.list", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Decode.list(body["data"], &ClickAmbassador.Models.CampaignTermsVersion.from_map/1) end)
+  end
+
+  @doc "Like `list/4`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec list!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: [ClickAmbassador.Models.CampaignTermsVersion.t()]
+  def list!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(list(client, id, params, opts))
+  end
+end
+
+defmodule ClickAmbassador.Campaigns.Referral do
+  @moduledoc "The `campaigns.referral.*` operations."
+
+  @doc """
+  Merge a running clipping campaign and a referral program into one deal
+
+  Links a published clipping campaign (`id`) to one of the organization's ambassador campaigns that is
+  scheduled or active: sets the clipping campaign's `config.referralCampaignId` and enters every creator
+  active in it into the referral program once. Creators already in the program keep their participation,
+  referral link and earnings as they are; nothing is moved or closed, and both campaigns keep their budgets
+  and ledgers. From then on the listing shows one headline, each clip has its own referral link, new joiners
+  are entered in both, and `config.cpmBoost` can be set (campaigns.terms.update). Creators who come in this
+  way are not held back by the program's `eligibility.maxActiveCreators` and do not use its seats. Repeating
+  the call enters only who is missing; a campaign already linked to another program answers 409. A draft is
+  linked with campaigns.update instead. dry_run=true answers how many creators would be entered.
+
+  ## Parameters
+
+    * `id` - path parameter (string)
+    * `:referral_campaign_id` (string, required) - The ambassador campaign whose program the creators join
+
+  Operation `campaigns.referral.link`; audience business; scope `campaigns:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
+  """
+  @spec link(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CampaignsReferralLinkData.t()} | {:error, ClickAmbassador.Error.t()}
+  def link(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "campaigns.referral.link", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.CampaignsReferralLinkData.from_map(body["data"]) end)
+  end
+
+  @doc "Like `link/4`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec link!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.CampaignsReferralLinkData.t()
+  def link!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(link(client, id, params, opts))
+  end
+end
+
 defmodule ClickAmbassador.Campaigns.Listing do
   @moduledoc "The `campaigns.listing.*` operations."
 
@@ -715,16 +911,27 @@ defmodule ClickAmbassador.Campaigns.Listing do
   ## Parameters
 
     * `id` - path parameter (string)
+    * `:sections` (map) - body field
+    * `:language` (string) - The language the listing's own text is written in
+    * `:translations` (map of map) - The listing's text in other languages, keyed by locale (`es`, `pt-BR`):
+      `headline`, `summary`, `highlights`, `faq`, written by the business. The public listing picks one from
+      the visitor's browser languages, the creator workspace from the creator's languages; nothing is
+      translated by machine
     * `:cover_url` (string) - body field
-    * `:gallery` (list of string) - body field
+    * `:gallery` (list of any JSON value) - Pictures and videos of the listing. Each is an image address, or
+      {url, type, caption}: an address you host or the `url` assets.upload_url returned; a video is an
+      uploaded file or a YouTube or TikTok link
+    * `:live_stats` (list of string) - Counts the listing shows, computed from records: creators (accepted
+      creators), clips (verified publications), paid (paid out to creators). Each appears once it is above
+      zero
     * `:highlights` (list of string) - body field
     * `:faq` (list of map) - body field
     * `:questions` (list of map) - body field
     * `:welcome_message` (string) - body field
     * `:perks` (list of string) - body field
 
-  Operation `campaigns.listing.update`; audience business; scope `campaigns:write`. Options: see
-  `ClickAmbassador`.
+  Operation `campaigns.listing.update`; audience business; scope `campaigns:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec update(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CampaignListing.t()} | {:error, ClickAmbassador.Error.t()}
   def update(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -805,7 +1012,10 @@ defmodule ClickAmbassador.Campaigns.Budget do
   The budget, what creators have earned and been paid, what is reserved (earned, not yet paid), what is left,
   and how much money was actually paid in. For a draft `budgetCents` is only the plan: it can be published
   once `fundedCents` reaches it. `needsBudget` is false when the campaign's own referral program pays
-  creators. Reads only.
+  creators. `dailySpendCents` is what the campaign's ledger charged per day over the last 7 days (fees
+  included), and `forecastExhaustedAt` when the remaining budget runs out at that pace: a projection, not a
+  promise. Both are null with less than a day of earnings history or nothing spent in the window; the date is
+  null too when the campaign is not active. Reads only.
 
   ## Parameters
 
@@ -823,6 +1033,37 @@ defmodule ClickAmbassador.Campaigns.Budget do
   def get!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
     ClickAmbassador.Client.unwrap!(get(client, id, params, opts))
   end
+
+  @doc """
+  Take unspent money out of a running campaign's budget
+
+  Lowers the budget of a published campaign (scheduled, active, paused or out of budget) by `amountCents`
+  without pausing it, and sends that money back to the payments it came from, newest first. Only what is
+  neither earned nor set aside for creators can go: asking for more answers 409 with the amount that is free.
+  An invoiced campaign paid nothing in, so its budget only drops (`refundedCents` 0). Lowering the budget to
+  what is already earned uses it up: the campaign then waits for funds, or ends when
+  `config.onBudgetExhausted` is `end`. To raise the budget use campaigns.fund, which also works while the
+  campaign runs. Each call moves money, so send an Idempotency-Key. Money returns to the business, so nothing
+  counts against the daily spending cap. dry_run=true checks and answers what would move.
+
+  ## Parameters
+
+    * `id` - path parameter (string)
+    * `:amount_cents` (integer, required) - Integer cents
+
+  Operation `campaigns.budget.lower`; audience business; scope `finance:write`, `money:write`; moves money
+  (also needs `money:write`); supports `dry_run: true`. Options: see `ClickAmbassador`.
+  """
+  @spec lower(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CampaignsBudgetLowerData.t()} | {:error, ClickAmbassador.Error.t()}
+  def lower(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "campaigns.budget.lower", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.CampaignsBudgetLowerData.from_map(body["data"]) end)
+  end
+
+  @doc "Like `lower/4`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec lower!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.CampaignsBudgetLowerData.t()
+  def lower!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(lower(client, id, params, opts))
+  end
 end
 
 defmodule ClickAmbassador.Participations do
@@ -832,15 +1073,21 @@ defmodule ClickAmbassador.Participations do
   List a campaign's participants and applications
 
   Everyone who joined, applied to or was invited into one campaign, with the creator's public identity. Filter
-  by status (`applied` and `pending_approval` are the ones waiting for a decision). Reads only.
+  by status (`applied` and `pending_approval` are the ones waiting for a decision; `waitlisted` ones are
+  accepted and waiting for a seat under eligibility.maxActiveCreators) and by `shortlisted`. Each row carries
+  a `score`, 0 to 100, computed when read from records only (verified audience 20, verified views 25, approval
+  rate 25, completed campaigns 15, a category the campaign asks for 15), with its parts; `sort=score` puts the
+  strongest first. Reads only.
 
   ## Parameters
 
     * `:limit` (integer) - query parameter
     * `:offset` (integer) - query parameter
     * `:campaign_id` (string, required) - query parameter
-    * `:status` (string) - One of: `invited`, `applied`, `pending_approval`, `approved`, `active`,
-      `suspended`, `rejected`, `completed`, `withdrawn`.
+    * `:status` (string) - One of: `invited`, `applied`, `pending_approval`, `waitlisted`, `approved`,
+      `active`, `suspended`, `rejected`, `completed`, `withdrawn`.
+    * `:shortlisted` (boolean) - Only applications your team shortlisted (true) or did not (false)
+    * `:sort` (string) - One of: `newest`, `score`.
 
   Operation `participations.list`; audience business; scope `participations:read`. Options: see
   `ClickAmbassador`.
@@ -869,14 +1116,22 @@ defmodule ClickAmbassador.Participations do
   Approve an application
 
   Accepts a creator who applied: they become an active participant, are told, and can start publishing or
-  referring. From then on what they earn is charged to the campaign budget.
+  referring. From then on what they earn is charged to the campaign budget. `terms` sets this creator's own
+  pay in the same step (the shape participations.terms.set takes); `rateCardId` does the same from a saved
+  rate card (rate_cards.list). Only that creator sees their terms. When the campaign has
+  eligibility.maxActiveCreators and every seat is taken, the creator becomes `waitlisted` instead and gets the
+  next seat that frees; approving a `waitlisted` creator seats them when one is free.
 
   ## Parameters
 
     * `id` - path parameter (string)
+    * `:terms` (any JSON value) - This creator's own pay, replacing the campaign's; absent: the campaign's
+      terms. Needs the money:write scope
+    * `:rate_card_id` (string) - A saved rate card of the campaign's type to take the terms from, instead of
+      `terms`. Needs the money:write scope
 
-  Operation `participations.approve`; audience business; scope `participations:write`. Options: see
-  `ClickAmbassador`.
+  Operation `participations.approve`; audience business; scope `participations:write`; supports `dry_run:
+  true`. Options: see `ClickAmbassador`.
   """
   @spec approve(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Participation.t()} | {:error, ClickAmbassador.Error.t()}
   def approve(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -892,16 +1147,20 @@ defmodule ClickAmbassador.Participations do
   @doc """
   Reject an application
 
-  Declines a creator's application; they are told, with the note when one is given. The creator cannot work on
-  the campaign.
+  Declines a creator's application (or takes them off the waitlist); they are told, with the note when one is
+  given. The creator cannot work on the campaign. For a note you send often, keep it as a saved reply
+  (replies.create, replies.list) and send its text here. `inviteToCampaignId` invites the creator to another
+  of your campaigns in the same step.
 
   ## Parameters
 
     * `id` - path parameter (string)
     * `:note` (string) - Shown to the creator
+    * `:invite_to_campaign_id` (string) - Another of the organization's campaigns, scheduled or active, to
+      invite this creator to instead
 
-  Operation `participations.reject`; audience business; scope `participations:write`. Options: see
-  `ClickAmbassador`.
+  Operation `participations.reject`; audience business; scope `participations:write`; supports `dry_run:
+  true`. Options: see `ClickAmbassador`.
   """
   @spec reject(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Participation.t()} | {:error, ClickAmbassador.Error.t()}
   def reject(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -925,8 +1184,8 @@ defmodule ClickAmbassador.Participations do
     * `id` - path parameter (string)
     * `:note` (string) - The reason, shown to the creator
 
-  Operation `participations.suspend`; audience business; scope `participations:write`. Options: see
-  `ClickAmbassador`.
+  Operation `participations.suspend`; audience business; scope `participations:write`; supports `dry_run:
+  true`. Options: see `ClickAmbassador`.
   """
   @spec suspend(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Participation.t()} | {:error, ClickAmbassador.Error.t()}
   def suspend(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -949,8 +1208,8 @@ defmodule ClickAmbassador.Participations do
 
     * `id` - path parameter (string)
 
-  Operation `participations.reinstate`; audience business; scope `participations:write`. Options: see
-  `ClickAmbassador`.
+  Operation `participations.reinstate`; audience business; scope `participations:write`; supports `dry_run:
+  true`. Options: see `ClickAmbassador`.
   """
   @spec reinstate(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Participation.t()} | {:error, ClickAmbassador.Error.t()}
   def reinstate(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -973,8 +1232,8 @@ defmodule ClickAmbassador.Participations do
 
     * `id` - path parameter (string)
 
-  Operation `participations.complete`; audience business; scope `participations:write`. Options: see
-  `ClickAmbassador`.
+  Operation `participations.complete`; audience business; scope `participations:write`; supports `dry_run:
+  true`. Options: see `ClickAmbassador`.
   """
   @spec complete(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Participation.t()} | {:error, ClickAmbassador.Error.t()}
   def complete(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -985,6 +1244,36 @@ defmodule ClickAmbassador.Participations do
   @spec complete!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.Participation.t()
   def complete!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
     ClickAmbassador.Client.unwrap!(complete(client, id, params, opts))
+  end
+end
+
+defmodule ClickAmbassador.Participations.Shortlist do
+  @moduledoc "The `participations.shortlist.*` operations."
+
+  @doc """
+  Shortlist an application, or take it off the shortlist
+
+  Marks an application that is still waiting (`applied`, `pending_approval` or `waitlisted`) for your own
+  queue; filter participations.list with `shortlisted=true`. The creator never sees it and still reads as
+  applied. Free.
+
+  ## Parameters
+
+    * `id` - path parameter (string)
+    * `:shortlisted` (boolean, required) - body field
+
+  Operation `participations.shortlist.set`; audience business; scope `participations:write`; supports
+  `dry_run: true`. Options: see `ClickAmbassador`.
+  """
+  @spec set(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Participation.t()} | {:error, ClickAmbassador.Error.t()}
+  def set(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "participations.shortlist.set", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.Participation.from_map(body["data"]) end)
+  end
+
+  @doc "Like `set/4`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec set!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.Participation.t()
+  def set!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(set(client, id, params, opts))
   end
 end
 
@@ -1002,8 +1291,8 @@ defmodule ClickAmbassador.Participations.Tags do
     * `id` - path parameter (string)
     * `:tags` (list of string, required) - body field
 
-  Operation `participations.tags.set`; audience business; scope `participations:write`. Options: see
-  `ClickAmbassador`.
+  Operation `participations.tags.set`; audience business; scope `participations:write`; supports `dry_run:
+  true`. Options: see `ClickAmbassador`.
   """
   @spec set(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Participation.t()} | {:error, ClickAmbassador.Error.t()}
   def set(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -1034,7 +1323,7 @@ defmodule ClickAmbassador.Participations.Terms do
     * `:terms` (any JSON value, required) - body field
 
   Operation `participations.terms.set`; audience business; scope `participations:write`, `money:write`; moves
-  money (also needs `money:write`). Options: see `ClickAmbassador`.
+  money (also needs `money:write`); supports `dry_run: true`. Options: see `ClickAmbassador`.
   """
   @spec set(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Participation.t()} | {:error, ClickAmbassador.Error.t()}
   def set(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -1075,6 +1364,85 @@ defmodule ClickAmbassador.Participations.ActivityBonus do
   @spec pay!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.ParticipationsActivityBonusPayData.t()
   def pay!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
     ClickAmbassador.Client.unwrap!(pay(client, id, params, opts))
+  end
+end
+
+defmodule ClickAmbassador.RateCards do
+  @moduledoc "The `rate_cards.*` operations."
+
+  @doc """
+  The organization's saved rate cards
+
+  Named pay terms (up to 30), like "VIP: $1.50 CPM", kept next to the saved replies. Approve an applicant on
+  one with participations.approve and `rateCardId`: its terms become that creator's own pay, shown to that
+  creator only. Reads only.
+
+  Operation `rate_cards.list`; audience business; scope `organization:read`. Options: see `ClickAmbassador`.
+  """
+  @spec list(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, [ClickAmbassador.Models.RateCard.t()]} | {:error, ClickAmbassador.Error.t()}
+  def list(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "rate_cards.list", %{}, params, opts, fn body -> ClickAmbassador.Decode.list(body["data"], &ClickAmbassador.Models.RateCard.from_map/1) end)
+  end
+
+  @doc "Like `list/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec list!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: [ClickAmbassador.Models.RateCard.t()]
+  def list!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(list(client, params, opts))
+  end
+
+  @doc """
+  Add or replace a saved rate card
+
+  Stores named pay terms for the whole organization under the id you choose (replaces the card with that id).
+  `terms` is checked as a creator's own pay for `campaignType`: clipping takes any of cpmCents, tiers,
+  maxPayoutPerPublicationCents, maxPayoutPerCreatorCents, publicationBonusCents; ambassador takes `model`.
+  Saving a card changes nobody's pay: creators already approved on it keep the terms they were given. At most
+  30. Returns every card.
+
+  ## Parameters
+
+    * `rate_card_id` - path parameter (string)
+    * `:title` (string, required) - body field
+    * `:campaign_type` (string, required) - One of: `clipping`, `ambassador`.
+    * `:terms` (map of any JSON value, required) - The shape participations.terms.set takes for that
+      campaign type
+
+  Operation `rate_cards.save`; audience business; scope `organization:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
+  """
+  @spec save(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, [ClickAmbassador.Models.RateCard.t()]} | {:error, ClickAmbassador.Error.t()}
+  def save(%ClickAmbassador.Client{} = client, rate_card_id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "rate_cards.save", %{"rateCardId" => rate_card_id}, params, opts, fn body -> ClickAmbassador.Decode.list(body["data"], &ClickAmbassador.Models.RateCard.from_map/1) end)
+  end
+
+  @doc "Like `save/4`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec save!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: [ClickAmbassador.Models.RateCard.t()]
+  def save!(%ClickAmbassador.Client{} = client, rate_card_id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(save(client, rate_card_id, params, opts))
+  end
+
+  @doc """
+  Delete a saved rate card
+
+  Removes the card for the whole organization. Creators approved on it keep their terms. Returns the cards
+  that remain.
+
+  ## Parameters
+
+    * `rate_card_id` - path parameter (string)
+
+  Operation `rate_cards.delete`; audience business; scope `organization:write`; destructive; supports
+  `dry_run: true`. Options: see `ClickAmbassador`.
+  """
+  @spec delete(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, [ClickAmbassador.Models.RateCard.t()]} | {:error, ClickAmbassador.Error.t()}
+  def delete(%ClickAmbassador.Client{} = client, rate_card_id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "rate_cards.delete", %{"rateCardId" => rate_card_id}, params, opts, fn body -> ClickAmbassador.Decode.list(body["data"], &ClickAmbassador.Models.RateCard.from_map/1) end)
+  end
+
+  @doc "Like `delete/4`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec delete!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: [ClickAmbassador.Models.RateCard.t()]
+  def delete!(%ClickAmbassador.Client{} = client, rate_card_id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(delete(client, rate_card_id, params, opts))
   end
 end
 
@@ -1121,9 +1489,13 @@ defmodule ClickAmbassador.Invitations do
 
   Also in bulk: a list of email addresses, one of the organization's creator lists, or the creators of another
   of its campaigns (`target.kind` emails, list, campaign). With `followUpDays` an unanswered invitation is
-  sent again by itself. Invites up to 500 creators by id (each is notified), one email address (an email is
-  sent), or makes an open link anyone can accept. Creators already invited or participating are skipped and
-  listed in skippedCreatorIds. Free; nothing is owed until an invited creator earns.
+  sent again by itself; `steps` makes that a sequence with a message per step, and `variantB` splits the
+  recipients evenly between two subjects or messages (counts: invitations.stats). Every step goes out as an
+  in-app notification and an email: no platform lets us send a direct message to a social account, so there is
+  no DM step. A sequence stops when the creator joins, declines or writes to you. Invites up to 500 creators
+  by id (each is notified), one email address (an email is sent), or makes an open link anyone can accept.
+  Creators already invited or participating are skipped and listed in skippedCreatorIds. Free; nothing is owed
+  until an invited creator earns.
 
   ## Parameters
 
@@ -1137,12 +1509,18 @@ defmodule ClickAmbassador.Invitations do
       campaign, with or without opening the link
     * `:message` (string) - A personal note in the invitation. {name}, {username}, {campaign} and {brand}
       are filled in for each creator
+    * `:subject` (string) - The title of the notification and email, with the same placeholders; absent:
+      "{brand} invited you to join {campaign}"
     * `:follow_up_days` (list of integer) - Send the invitation again this many days after it was created
       while it is unanswered, like [3, 7]; ascending, three at most
+    * `:steps` (list of map) - Instead of followUpDays: the follow-up steps of a sequence, ascending by
+      afterDays, five at most
+    * `:variant_b` (map) - A second subject and/or first message. Recipients alternate between the two, so
+      each half gets one; not for open links or handles
     * `:expires_at` (DateTime or ISO 8601 string) - body field
 
-  Operation `invitations.create`; audience business; scope `invitations:write`. Options: see
-  `ClickAmbassador`.
+  Operation `invitations.create`; audience business; scope `invitations:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec create(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.InvitationsCreateResponse.t()} | {:error, ClickAmbassador.Error.t()}
   def create(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
@@ -1165,8 +1543,8 @@ defmodule ClickAmbassador.Invitations do
 
     * `id` - path parameter (string)
 
-  Operation `invitations.revoke`; audience business; scope `invitations:write`; destructive. Options: see
-  `ClickAmbassador`.
+  Operation `invitations.revoke`; audience business; scope `invitations:write`; destructive; supports
+  `dry_run: true`. Options: see `ClickAmbassador`.
   """
   @spec revoke(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Invitation.t()} | {:error, ClickAmbassador.Error.t()}
   def revoke(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -1190,8 +1568,8 @@ defmodule ClickAmbassador.Invitations do
     * `id` - path parameter (string)
     * `:expires_at` (DateTime or ISO 8601 string) - A new expiry; absent keeps the module's default
 
-  Operation `invitations.resend`; audience business; scope `invitations:write`. Options: see
-  `ClickAmbassador`.
+  Operation `invitations.resend`; audience business; scope `invitations:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec resend(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Invitation.t()} | {:error, ClickAmbassador.Error.t()}
   def resend(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -1202,6 +1580,32 @@ defmodule ClickAmbassador.Invitations do
   @spec resend!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.Invitation.t()
   def resend!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
     ClickAmbassador.Client.unwrap!(resend(client, id, params, opts))
+  end
+
+  @doc """
+  Counts per send, per variant and per step of a campaign's invitations
+
+  For each send (one invitations.create call to creators or email addresses), newest first: how many
+  invitations each step went out for, and how many were opened and accepted at that step, per variant. Step 0
+  is the invitation, step n its n-th follow-up. `opened` counts invitations whose page was opened, at the step
+  current when it first was; we do not see whether an email was opened, and a creator can join from the app
+  without opening the page. Reads only.
+
+  ## Parameters
+
+    * `:campaign_id` (string, required) - query parameter
+
+  Operation `invitations.stats`; audience business; scope `invitations:read`. Options: see `ClickAmbassador`.
+  """
+  @spec stats(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, [ClickAmbassador.Models.InvitationSendStats.t()]} | {:error, ClickAmbassador.Error.t()}
+  def stats(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "invitations.stats", %{}, params, opts, fn body -> ClickAmbassador.Decode.list(body["data"], &ClickAmbassador.Models.InvitationSendStats.from_map/1) end)
+  end
+
+  @doc "Like `stats/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec stats!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: [ClickAmbassador.Models.InvitationSendStats.t()]
+  def stats!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(stats(client, params, opts))
   end
 end
 
@@ -1278,7 +1682,8 @@ defmodule ClickAmbassador.Drafts do
     * `:note` (string) - What the creator reads
     * `:comments` (list of map) - body field
 
-  Operation `drafts.approve`; audience business; scope `publications:write`. Options: see `ClickAmbassador`.
+  Operation `drafts.approve`; audience business; scope `publications:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec approve(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.ContentDraft.t()} | {:error, ClickAmbassador.Error.t()}
   def approve(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -1304,8 +1709,8 @@ defmodule ClickAmbassador.Drafts do
     * `:note` (string) - What the creator reads
     * `:comments` (list of map) - body field
 
-  Operation `drafts.request_changes`; audience business; scope `publications:write`. Options: see
-  `ClickAmbassador`.
+  Operation `drafts.request_changes`; audience business; scope `publications:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec request_changes(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.ContentDraft.t()} | {:error, ClickAmbassador.Error.t()}
   def request_changes(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -1329,7 +1734,8 @@ defmodule ClickAmbassador.Drafts do
     * `:note` (string) - What the creator reads
     * `:comments` (list of map) - body field
 
-  Operation `drafts.reject`; audience business; scope `publications:write`. Options: see `ClickAmbassador`.
+  Operation `drafts.reject`; audience business; scope `publications:write`; supports `dry_run: true`. Options:
+  see `ClickAmbassador`.
   """
   @spec reject(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.ContentDraft.t()} | {:error, ClickAmbassador.Error.t()}
   def reject(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -1357,8 +1763,8 @@ defmodule ClickAmbassador.Drafts do
     * `:draft_ids` (list of string, required) - body field
     * `:decision` (string, required) - One of: `approve`, `request_changes`, `reject`.
 
-  Operation `drafts.bulk_review`; audience business; scope `publications:write`. Options: see
-  `ClickAmbassador`.
+  Operation `drafts.bulk_review`; audience business; scope `publications:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec bulk_review(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.DraftsBulkReviewData.t()} | {:error, ClickAmbassador.Error.t()}
   def bulk_review(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
@@ -1392,7 +1798,7 @@ defmodule ClickAmbassador.Publications do
       `restricted`, `removed`, `unavailable`.
     * `:platform` (string) - One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
     * `:creator_id` (string) - Library only: one creator's clips
-    * `:angle` (string) - Library only: clips that take this one of the brief's angles
+    * `:angle` (string) - Clips that take this one of the brief's angles, by its id
     * `:min_views` (integer) - query parameter
     * `:sort` (string) - Library only; newest when absent One of: `newest`, `views`.
 
@@ -1419,6 +1825,32 @@ defmodule ClickAmbassador.Publications do
   end
 
   @doc """
+  A campaign's verified clips totalled by angle
+
+  For comparing the brief's angles: per angle (`brief.angles[].id`) the number of verified clips, their views
+  and what they earned, most viewed first, and within each angle the same per hook (`hooks`) for the clips
+  whose creator said which hook they used. Clips that named no angle are the row whose `angle` is null. The
+  clips themselves: publications.list with `angle`. Reads only.
+
+  ## Parameters
+
+    * `:campaign_id` (string, required) - query parameter
+
+  Operation `publications.by_angle`; audience business; scope `publications:read`. Options: see
+  `ClickAmbassador`.
+  """
+  @spec by_angle(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, [ClickAmbassador.Models.AngleTotals.t()]} | {:error, ClickAmbassador.Error.t()}
+  def by_angle(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "publications.by_angle", %{}, params, opts, fn body -> ClickAmbassador.Decode.list(body["data"], &ClickAmbassador.Models.AngleTotals.from_map/1) end)
+  end
+
+  @doc "Like `by_angle/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec by_angle!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: [ClickAmbassador.Models.AngleTotals.t()]
+  def by_angle!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(by_angle(client, params, opts))
+  end
+
+  @doc """
   Approve, reject, flag or send back a publication
 
   Decides on a submitted clip. `approve` verifies it, so its views earn from the campaign budget; `reject`
@@ -1433,7 +1865,7 @@ defmodule ClickAmbassador.Publications do
     * `:note` (string) - body field
 
   Operation `publications.review`; audience business; scope `publications:write`, `money:write`; moves money
-  (also needs `money:write`). Options: see `ClickAmbassador`.
+  (also needs `money:write`); supports `dry_run: true`. Options: see `ClickAmbassador`.
   """
   @spec review(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.PublicationsReviewData.t()} | {:error, ClickAmbassador.Error.t()}
   def review(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -1471,6 +1903,99 @@ defmodule ClickAmbassador.Publications do
   end
 end
 
+defmodule ClickAmbassador.Publications.AdCodes do
+  @moduledoc "The `publications.ad_codes.*` operations."
+
+  @doc """
+  The status board of ad codes
+
+  Every verified clip in the organization's campaigns that run clips as paid ads (`config.rights.paidAds`),
+  with where its ad code (a TikTok Spark Ads code, a Meta partnership ad code) stands, and the count per
+  status. The creator is asked for the code when the clip is verified and reminded once, three days later, if
+  none arrived. What needs doing comes first: missing, expired, expiring, received, used. `campaignId` narrows
+  to one campaign. Reads only.
+
+  ## Parameters
+
+    * `:campaign_id` (string) - query parameter
+
+  Operation `publications.ad_codes.list`; audience business; scope `publications:read`. Options: see
+  `ClickAmbassador`.
+  """
+  @spec list(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.AdCodeBoard.t()} | {:error, ClickAmbassador.Error.t()}
+  def list(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "publications.ad_codes.list", %{}, params, opts, fn body -> ClickAmbassador.Models.AdCodeBoard.from_map(body["data"]) end)
+  end
+
+  @doc "Like `list/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec list!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.AdCodeBoard.t()
+  def list!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(list(client, params, opts))
+  end
+end
+
+defmodule ClickAmbassador.Publications.AdCode do
+  @moduledoc "The `publications.ad_code.*` operations."
+
+  @doc """
+  Mark a clip's ad code as used, or take the mark back
+
+  Records that the organization has put the clip's ad code into an ad, so the board
+  (publications.ad_codes.list) stops listing it as waiting; `used: false` takes the mark back. Refused (409)
+  while the creator has given no code. A new code from the creator clears the mark. Needs a member who reviews
+  content. Moves no money.
+
+  ## Parameters
+
+    * `id` - path parameter (string)
+    * `:used` (boolean, required) - body field
+
+  Operation `publications.ad_code.mark_used`; audience business; scope `publications:write`; supports
+  `dry_run: true`. Options: see `ClickAmbassador`.
+  """
+  @spec mark_used(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.PublicationsAdCodeMarkUsedData.t()} | {:error, ClickAmbassador.Error.t()}
+  def mark_used(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "publications.ad_code.mark_used", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.PublicationsAdCodeMarkUsedData.from_map(body["data"]) end)
+  end
+
+  @doc "Like `mark_used/4`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec mark_used!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.PublicationsAdCodeMarkUsedData.t()
+  def mark_used!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(mark_used(client, id, params, opts))
+  end
+end
+
+defmodule ClickAmbassador.Publications.Views do
+  @moduledoc "The `publications.views.*` operations."
+
+  @doc """
+  Approve a clip's views so they earn
+
+  For a campaign whose `config.controls` hold a creator's views for review (`views: review`): lets the clip's
+  views up to `views` earn (all it has now when absent) and settles it. `approvedViews` on the publication is
+  what was approved; views beyond it wait for the next approval. On a clip whose views are not held this
+  changes nothing.
+
+  ## Parameters
+
+    * `id` - path parameter (string)
+    * `:views` (integer) - Approve views up to this count; the clip's current count when absent
+
+  Operation `publications.views.approve`; audience business; scope `publications:write`, `money:write`; moves
+  money (also needs `money:write`); supports `dry_run: true`. Options: see `ClickAmbassador`.
+  """
+  @spec approve(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.PublicationsViewsApproveData.t()} | {:error, ClickAmbassador.Error.t()}
+  def approve(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "publications.views.approve", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.PublicationsViewsApproveData.from_map(body["data"]) end)
+  end
+
+  @doc "Like `approve/4`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec approve!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.PublicationsViewsApproveData.t()
+  def approve!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(approve(client, id, params, opts))
+  end
+end
+
 defmodule ClickAmbassador.Publications.Metrics do
   @moduledoc "The `publications.metrics.*` operations."
 
@@ -1488,7 +2013,7 @@ defmodule ClickAmbassador.Publications.Metrics do
     * `:views` (integer, required) - body field
 
   Operation `publications.metrics.record`; audience business; scope `publications:write`, `money:write`; moves
-  money (also needs `money:write`). Options: see `ClickAmbassador`.
+  money (also needs `money:write`); supports `dry_run: true`. Options: see `ClickAmbassador`.
   """
   @spec record(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.PublicationsMetricsRecordData.t()} | {:error, ClickAmbassador.Error.t()}
   def record(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -1777,7 +2302,8 @@ defmodule ClickAmbassador.Disputes do
       `ineligible_conversion`, `rule_violation`.
     * `:reason` (string, required) - body field
 
-  Operation `disputes.open`; audience business; scope `finance:write`. Options: see `ClickAmbassador`.
+  Operation `disputes.open`; audience business; scope `finance:write`; supports `dry_run: true`. Options: see
+  `ClickAmbassador`.
   """
   @spec open(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Dispute.t()} | {:error, ClickAmbassador.Error.t()}
   def open(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
@@ -1844,6 +2370,69 @@ defmodule ClickAmbassador.Analytics.Campaign do
   end
 end
 
+defmodule ClickAmbassador.Analytics.Campaign.Funnel do
+  @moduledoc "The `analytics.campaign.funnel.*` operations."
+
+  @doc """
+  Funnel per creator, angle and platform, with CAC and ROAS
+
+  The clip funnel of analytics.campaign.clips.get added up: `totals`, and one row per creator, per angle and
+  per platform, each most viewed first, from views to clicks, sign-ups, paying customers and revenue, with
+  `cacCents` (cost per paying customer) and `roas` (revenue per unit spent) where both sides are known and
+  null otherwise. Customers reach a clip through Click Ambassador's own attribution (a program on another
+  platform, reported with the click id) or, for a Referalli program, through the clip id its link carries as
+  the sub-ID, read back from Referalli within the hour; `customersByClip` says whether they are known yet. For
+  a clipping campaign with a linked referral program. Reads only.
+
+  ## Parameters
+
+    * `id` - path parameter (string)
+
+  Operation `analytics.campaign.funnel.get`; audience business; scope `analytics:read`. Options: see
+  `ClickAmbassador`.
+  """
+  @spec get(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CampaignFunnel.t()} | {:error, ClickAmbassador.Error.t()}
+  def get(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "analytics.campaign.funnel.get", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.CampaignFunnel.from_map(body["data"]) end)
+  end
+
+  @doc "Like `get/4`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec get!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.CampaignFunnel.t()
+  def get!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(get(client, id, params, opts))
+  end
+end
+
+defmodule ClickAmbassador.Analytics.Campaign.Clips do
+  @moduledoc "The `analytics.campaign.clips.*` operations."
+
+  @doc """
+  Funnel per clip
+
+  For a clipping campaign with a linked referral program (`config.referralCampaignId`): every clip, most
+  viewed first, from views to clicks on its own referral link to sign-ups, paying customers and revenue, with
+  its creator and angle, so cost per paying customer can be compared per clip, angle and creator. Numbers that
+  are not known are null; see `customersByClip`. Reads only.
+
+  ## Parameters
+
+    * `id` - path parameter (string)
+
+  Operation `analytics.campaign.clips.get`; audience business; scope `analytics:read`. Options: see
+  `ClickAmbassador`.
+  """
+  @spec get(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.ClipFunnel.t()} | {:error, ClickAmbassador.Error.t()}
+  def get(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "analytics.campaign.clips.get", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.ClipFunnel.from_map(body["data"]) end)
+  end
+
+  @doc "Like `get/4`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec get!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.ClipFunnel.t()
+  def get!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(get(client, id, params, opts))
+  end
+end
+
 defmodule ClickAmbassador.Analytics.Organization do
   @moduledoc "The `analytics.organization.*` operations."
 
@@ -1876,6 +2465,276 @@ defmodule ClickAmbassador.Analytics.Organization do
   end
 end
 
+defmodule ClickAmbassador.Reports.Campaigns do
+  @moduledoc "The `reports.campaigns.*` operations."
+
+  @doc """
+  The campaign report: spend, views, clips, creators and referral totals per campaign
+
+  One row per published campaign over a date range (default: the last seven full days, UTC): what was charged
+  to its budget, views gained on verified clips, how many clips and creators, referral clicks, conversions,
+  attributed revenue and commission. This is the table the weekly report mails (reports.schedule.set). Send
+  `Accept: text/csv` for it as a CSV file. Reads only.
+
+  ## Parameters
+
+    * `:from` (string) - First calendar day, UTC, included
+    * `:to` (string) - Last calendar day, UTC, included
+
+  Operation `reports.campaigns.get`; audience business; scope `analytics:read`; CSV through
+  `ClickAmbassador.raw_request/4` with `headers: [{"accept", "text/csv"}]`. Options: see `ClickAmbassador`.
+  """
+  @spec get(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, [ClickAmbassador.Models.CampaignReportRow.t()]} | {:error, ClickAmbassador.Error.t()}
+  def get(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "reports.campaigns.get", %{}, params, opts, fn body -> ClickAmbassador.Decode.list(body["data"], &ClickAmbassador.Models.CampaignReportRow.from_map/1) end)
+  end
+
+  @doc "Like `get/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec get!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: [ClickAmbassador.Models.CampaignReportRow.t()]
+  def get!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(get(client, params, opts))
+  end
+end
+
+defmodule ClickAmbassador.Reports.Settings do
+  @moduledoc "The `reports.settings.*` operations."
+
+  @doc """
+  What the organization has scheduled: weekly report, daily digest, data push
+
+  The weekly report's day and recipients, the daily Slack or Discord digest (which service, the hour, when it
+  last went out and why it last failed) and the bucket the weekly data push goes to. Secrets (the webhook
+  address, the bucket's secret key) are never returned. Needs a member who manages the organization. Reads
+  only.
+
+  Operation `reports.settings.get`; audience business; scope `organization:read`. Options: see
+  `ClickAmbassador`.
+  """
+  @spec get(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.ReportingSettings.t()} | {:error, ClickAmbassador.Error.t()}
+  def get(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "reports.settings.get", %{}, params, opts, fn body -> ClickAmbassador.Models.ReportingSettings.from_map(body["data"]) end)
+  end
+
+  @doc "Like `get/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec get!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.ReportingSettings.t()
+  def get!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(get(client, params, opts))
+  end
+end
+
+defmodule ClickAmbassador.Reports.Schedule do
+  @moduledoc "The `reports.schedule.*` operations."
+
+  @doc """
+  Schedule the weekly report by email, or switch it off
+
+  Every week on `weekday` (UTC) the recipients are mailed the organization's campaign report for the seven
+  days before, with a link to the same table as a CSV file (reports.campaigns.get returns it on demand).
+  Recipients are members of the organization; left out, the report goes to the token's holder. The first
+  report goes out the next time the weekday comes round; each week is sent once. `enabled: false` switches it
+  off. Needs a member who manages the organization. Free.
+
+  ## Parameters
+
+    * `:enabled` (boolean) - body field
+    * `:weekday` (integer) - 0 = Sunday to 6 = Saturday, UTC
+    * `:recipients` (list of string) - User ids of members (members.list); the token's holder when absent
+
+  Operation `reports.schedule.set`; audience business; scope `organization:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
+  """
+  @spec set(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.ReportingSettings.t()} | {:error, ClickAmbassador.Error.t()}
+  def set(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "reports.schedule.set", %{}, params, opts, fn body -> ClickAmbassador.Models.ReportingSettings.from_map(body["data"]) end)
+  end
+
+  @doc "Like `set/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec set!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.ReportingSettings.t()
+  def set!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(set(client, params, opts))
+  end
+end
+
+defmodule ClickAmbassador.Reports.Digest do
+  @moduledoc "The `reports.digest.*` operations."
+
+  @doc """
+  Send a daily digest to Slack or Discord, or switch it off
+
+  Once a day, from `hourUtc` on, the last 24 hours are posted to the incoming webhook: new applications,
+  drafts waiting for review, spend and the clip that gained the most views. A day in which nothing happened
+  posts nothing; a post that fails is not repeated that day and is shown as `lastError` in
+  reports.settings.get. `url` must be a Slack incoming webhook (https://hooks.slack.com/services/...) or a
+  Discord webhook (https://discord.com/api/webhooks/...): no other address is accepted. It is stored encrypted
+  and never returned. `url: null` switches the digest off. Try the address with reports.digest.test. Needs a
+  member who manages the organization. Free.
+
+  ## Parameters
+
+    * `:url` (string) - The Slack or Discord webhook address; null switches the digest off
+    * `:hour_utc` (integer) - The hour of the day, UTC, from which the digest is posted; 13 when never set
+
+  Operation `reports.digest.set`; audience business; scope `organization:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
+  """
+  @spec set(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.ReportingSettings.t()} | {:error, ClickAmbassador.Error.t()}
+  def set(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "reports.digest.set", %{}, params, opts, fn body -> ClickAmbassador.Models.ReportingSettings.from_map(body["data"]) end)
+  end
+
+  @doc "Like `set/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec set!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.ReportingSettings.t()
+  def set!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(set(client, params, opts))
+  end
+
+  @doc """
+  Post a test line to the digest's webhook
+
+  Posts one line to the saved Slack or Discord webhook now, or to `url` to try an address before saving it
+  (same rule: Slack's or Discord's webhook host only), and answers whether it was accepted (`ok`) or what came
+  back (`error`). It counts as no digest and saves nothing. Answers `conflict` when no webhook is saved and
+  none is sent. It really posts, so there is no dry run.
+
+  ## Parameters
+
+    * `:url` (string) - An address to try instead of the saved one
+
+  Operation `reports.digest.test`; audience business; scope `organization:write`. Options: see
+  `ClickAmbassador`.
+  """
+  @spec test(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.ReportsDigestTestData.t()} | {:error, ClickAmbassador.Error.t()}
+  def test(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "reports.digest.test", %{}, params, opts, fn body -> ClickAmbassador.Models.ReportsDigestTestData.from_map(body["data"]) end)
+  end
+
+  @doc "Like `test/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec test!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.ReportsDigestTestData.t()
+  def test!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(test(client, params, opts))
+  end
+end
+
+defmodule ClickAmbassador.Exports do
+  @moduledoc "The `exports.*` operations."
+
+  @doc """
+  Export one dataset of the organization as CSV
+
+  Every row the organization has of one kind: `publications` (each clip with views and what it earned),
+  `participations`, `conversions`, or `earnings` (the ledger: gross, fee and net per earning; needs the scope
+  finance:read and the finance.manage permission). Ids are stable, money is integer cents, times are ISO 8601
+  UTC. Send `Accept: text/csv` for the file itself; otherwise the same text arrives as `csv`. For a download
+  address instead, or a push to your own bucket, see exports.create. Reads only.
+
+  ## Parameters
+
+    * `dataset` - path parameter (string)
+
+  Operation `exports.get`; audience business; scope `analytics:read`; CSV through
+  `ClickAmbassador.raw_request/4` with `headers: [{"accept", "text/csv"}]`. Options: see `ClickAmbassador`.
+  """
+  @spec get(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.DatasetExport.t()} | {:error, ClickAmbassador.Error.t()}
+  def get(%ClickAmbassador.Client{} = client, dataset, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "exports.get", %{"dataset" => dataset}, params, opts, fn body -> ClickAmbassador.Models.DatasetExport.from_map(body["data"]) end)
+  end
+
+  @doc "Like `get/4`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec get!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.DatasetExport.t()
+  def get!(%ClickAmbassador.Client{} = client, dataset, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(get(client, dataset, params, opts))
+  end
+
+  @doc """
+  Export datasets as download links, or push them to the organization's bucket now
+
+  Needs a member who manages the organization. `destination: "link"` (default) writes each chosen dataset to
+  Click Ambassador's file storage and answers one download address per file, good for 15 minutes
+  (`unsupported` on a server without file storage: use exports.get). `destination: "bucket"` writes all four
+  datasets to the bucket saved with exports.bucket.set, as `<prefix>/<Monday of this week>/<dataset>.csv`,
+  replacing an earlier push of the week: the same push that runs by itself every week; it answers `conflict`
+  without a saved bucket. `earnings` needs the scope finance:read and the finance.manage permission. Files are
+  written for real, so there is no dry run. Direct delivery to BigQuery is not offered: load the CSV files
+  from your bucket.
+
+  ## Parameters
+
+    * `:datasets` (list of string) - For `link`; a bucket push always writes all four
+    * `:destination` (string) - One of: `link`, `bucket`.
+
+  Operation `exports.create`; audience business; scope `analytics:read`. Options: see `ClickAmbassador`.
+  """
+  @spec create(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.ExportResult.t()} | {:error, ClickAmbassador.Error.t()}
+  def create(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "exports.create", %{}, params, opts, fn body -> ClickAmbassador.Models.ExportResult.from_map(body["data"]) end)
+  end
+
+  @doc "Like `create/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec create!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.ExportResult.t()
+  def create!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(create(client, params, opts))
+  end
+end
+
+defmodule ClickAmbassador.Exports.Bucket do
+  @moduledoc "The `exports.bucket.*` operations."
+
+  @doc """
+  Save the organization's own bucket for the weekly data push
+
+  Every week (from Monday, UTC) the four datasets of exports.get are written to this S3-compatible bucket
+  (Amazon S3, Cloudflare R2, MinIO and the like), as `<prefix>/<Monday>/<dataset>.csv`. The endpoint is a
+  public https address; the key needs permission to put objects under the prefix and nothing else. The secret
+  key is stored encrypted and never returned; leave it out to keep the saved one. Saving does not contact the
+  bucket: exports.create with `destination: "bucket"` pushes now and proves the settings. A push that fails is
+  told to the organization's managers and shown as `lastError`. Needs a member who manages the organization.
+  Free.
+
+  ## Parameters
+
+    * `:endpoint` (string, required) - Like https://s3.eu-west-1.amazonaws.com or
+      https://<account>.r2.cloudflarestorage.com
+    * `:bucket` (string, required) - body field
+    * `:region` (string) - us-east-1 when absent; `auto` for R2
+    * `:access_key_id` (string, required) - body field
+    * `:secret_access_key` (string) - Required the first time
+    * `:prefix` (string) - Folder inside the bucket; `clickambassador` when absent
+
+  Operation `exports.bucket.set`; audience business; scope `organization:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
+  """
+  @spec set(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.ReportingSettings.t()} | {:error, ClickAmbassador.Error.t()}
+  def set(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "exports.bucket.set", %{}, params, opts, fn body -> ClickAmbassador.Models.ReportingSettings.from_map(body["data"]) end)
+  end
+
+  @doc "Like `set/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec set!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.ReportingSettings.t()
+  def set!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(set(client, params, opts))
+  end
+
+  @doc """
+  Forget the organization's bucket and stop the weekly push
+
+  Deletes the saved bucket settings and its secret key. Nothing more is pushed; files already in the bucket
+  are not touched.
+
+  Operation `exports.bucket.remove`; audience business; scope `organization:write`; destructive; supports
+  `dry_run: true`. Options: see `ClickAmbassador`.
+  """
+  @spec remove(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.ReportingSettings.t()} | {:error, ClickAmbassador.Error.t()}
+  def remove(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "exports.bucket.remove", %{}, params, opts, fn body -> ClickAmbassador.Models.ReportingSettings.from_map(body["data"]) end)
+  end
+
+  @doc "Like `remove/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec remove!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.ReportingSettings.t()
+  def remove!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(remove(client, params, opts))
+  end
+end
+
 defmodule ClickAmbassador.Creators do
   @moduledoc "The `creators.*` operations."
 
@@ -1898,6 +2757,9 @@ defmodule ClickAmbassador.Creators do
     * `:audience_country` (string) - Creators who say part of their audience is in this country
       (self-reported)
     * `:min_audience_percent` (integer) - With audienceCountry: at least this percent there; 1 when absent
+    * `:verified_audience` (boolean) - Only creators whose audience figures were read from a connected
+      account's own analytics (`audience.verified`), not stated by the creator. With audienceCountry, the
+      country filter then runs on verified figures only
     * `:language` (string) - query parameter
     * `:verified` (boolean) - query parameter
     * `:min_verified_views` (integer) - query parameter
@@ -1964,7 +2826,8 @@ defmodule ClickAmbassador.Creators do
     * `creator_id` - path parameter (string)
     * `:saved` (boolean, required) - body field
 
-  Operation `creators.save`; audience business; scope `creators:write`. Options: see `ClickAmbassador`.
+  Operation `creators.save`; audience business; scope `creators:write`; supports `dry_run: true`. Options: see
+  `ClickAmbassador`.
   """
   @spec save(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorsSaveData.t()} | {:error, ClickAmbassador.Error.t()}
   def save(%ClickAmbassador.Client{} = client, creator_id, params \\ %{}, opts \\ []) do
@@ -1976,6 +2839,86 @@ defmodule ClickAmbassador.Creators do
   def save!(%ClickAmbassador.Client{} = client, creator_id, params \\ %{}, opts \\ []) do
     ClickAmbassador.Client.unwrap!(save(client, creator_id, params, opts))
   end
+
+  @doc """
+  Creators like @x
+
+  Ranks the directory by likeness to one creator, named by `creatorId` or by `handle` (their username here or
+  a social handle). `similarity` is 0 to 100, the points earned as a percent of the points possible, from what
+  Click Ambassador holds: shared categories (30), shared platforms (15), the same follower band by their
+  largest known count (20), the same level (10), and, only when both creators' audience figures were read from
+  the platform's own analytics, the overlap of their audience countries (15), the same largest age group (5)
+  and the share of women (5). A part that cannot be compared has max 0. It does not look at the content of
+  their videos or at engagement: we hold neither. Creators with nothing in common are left out. Reads only.
+
+  ## Parameters
+
+    * `:creator_id` (string) - query parameter
+    * `:handle` (string) - query parameter
+    * `:limit` (integer) - query parameter
+
+  Operation `creators.similar`; audience business; scope `creators:read`. Options: see `ClickAmbassador`.
+  """
+  @spec similar(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorsSimilarData.t()} | {:error, ClickAmbassador.Error.t()}
+  def similar(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "creators.similar", %{}, params, opts, fn body -> ClickAmbassador.Models.CreatorsSimilarData.from_map(body["data"]) end)
+  end
+
+  @doc "Like `similar/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec similar!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.CreatorsSimilarData.t()
+  def similar!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(similar(client, params, opts))
+  end
+
+  @doc """
+  Export the organization's creator records as CSV
+
+  Every creator the organization tracks, one row each: username, displayName, platform and handle of their
+  largest account, pipelineStatus, tags (separated by semicolons), notes, source, preferredCompensation, owner
+  (the member's email) and one column per custom field. The `email` column is for importing and is always
+  empty: a creator's address is not given out. Send `Accept: text/csv` for the file itself; otherwise the text
+  comes in `data.csv`. Reads only.
+
+  Operation `creators.export`; audience business; scope `creators:read`. Options: see `ClickAmbassador`.
+  """
+  @spec export(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorsExportData.t()} | {:error, ClickAmbassador.Error.t()}
+  def export(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "creators.export", %{}, params, opts, fn body -> ClickAmbassador.Models.CreatorsExportData.from_map(body["data"]) end)
+  end
+
+  @doc "Like `export/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec export!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.CreatorsExportData.t()
+  def export!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(export(client, params, opts))
+  end
+
+  @doc """
+  Update the organization's creator records from CSV
+
+  Takes CSV text with a header row: the columns of creators.export, any subset in any order. Each row is
+  matched to a creator already on Click Ambassador by `platform` and `handle`, else by `username`, else by
+  `email`; a row that matches nobody is listed in `unmatched` and nothing is created for it (no accounts, no
+  invitations: use invitations.create with emails or handles for people who are not here yet). Empty cells
+  change nothing; `tags` replace the creator's tags; `owner` is a member's email. Up to 2,000 rows and 900 KB
+  per call. Private to the organization. Free.
+
+  ## Parameters
+
+    * `:content` (string, required) - The CSV text
+
+  Operation `creators.import`; audience business; scope `creators:write`; supports `dry_run: true`. Options:
+  see `ClickAmbassador`.
+  """
+  @spec import_(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorsImportData.t()} | {:error, ClickAmbassador.Error.t()}
+  def import_(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "creators.import", %{}, params, opts, fn body -> ClickAmbassador.Models.CreatorsImportData.from_map(body["data"]) end)
+  end
+
+  @doc "Like `import_/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec import_!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.CreatorsImportData.t()
+  def import_!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(import_(client, params, opts))
+  end
 end
 
 defmodule ClickAmbassador.Creators.Notes do
@@ -1984,9 +2927,9 @@ defmodule ClickAmbassador.Creators.Notes do
   @doc """
   Edit the organization's private notes about a creator
 
-  Sets notes, tags, where the creator was found and the pay they prefer. Only the fields sent change; the
-  first call starts the organization's record of the creator as a prospect. The creator never sees any of it.
-  Free.
+  Sets notes, tags, where the creator was found, the pay they prefer, the member who owns the relationship and
+  the values of your custom fields (creator_fields.set defines them). Only the fields sent change; the first
+  call starts the organization's record of the creator as a prospect. The creator never sees any of it. Free.
 
   ## Parameters
 
@@ -1995,9 +2938,12 @@ defmodule ClickAmbassador.Creators.Notes do
     * `:tags` (list of string) - body field
     * `:source` (string) - body field
     * `:preferred_compensation` (string) - body field
+    * `:owner_user_id` (string) - A member of the organization (members.list); null: nobody
+    * `:custom_fields` (map of string) - By field id; only the ids sent change, null clears one. A number
+      field takes a number, a date field YYYY-MM-DD
 
-  Operation `creators.notes.update`; audience business; scope `creators:write`. Options: see
-  `ClickAmbassador`.
+  Operation `creators.notes.update`; audience business; scope `creators:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec update(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorRelationship.t()} | {:error, ClickAmbassador.Error.t()}
   def update(%ClickAmbassador.Client{} = client, creator_id, params \\ %{}, opts \\ []) do
@@ -2026,8 +2972,8 @@ defmodule ClickAmbassador.Creators.Pipeline do
     * `:status` (string, required) - One of: `prospect`, `contacted`, `interested`, `invitation_sent`,
       `registered`, `application_received`, `approved`, `active`, `inactive`.
 
-  Operation `creators.pipeline.set`; audience business; scope `creators:write`. Options: see
-  `ClickAmbassador`.
+  Operation `creators.pipeline.set`; audience business; scope `creators:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec set(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorRelationship.t()} | {:error, ClickAmbassador.Error.t()}
   def set(%ClickAmbassador.Client{} = client, creator_id, params \\ %{}, opts \\ []) do
@@ -2118,7 +3064,8 @@ defmodule ClickAmbassador.CreatorLists do
 
     * `:name` (string, required) - body field
 
-  Operation `creator_lists.create`; audience business; scope `creators:write`. Options: see `ClickAmbassador`.
+  Operation `creator_lists.create`; audience business; scope `creators:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec create(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorList.t()} | {:error, ClickAmbassador.Error.t()}
   def create(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
@@ -2164,7 +3111,8 @@ defmodule ClickAmbassador.CreatorLists do
     * `id` - path parameter (string)
     * `:name` (string, required) - body field
 
-  Operation `creator_lists.rename`; audience business; scope `creators:write`. Options: see `ClickAmbassador`.
+  Operation `creator_lists.rename`; audience business; scope `creators:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec rename(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorList.t()} | {:error, ClickAmbassador.Error.t()}
   def rename(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -2187,8 +3135,8 @@ defmodule ClickAmbassador.CreatorLists do
 
     * `id` - path parameter (string)
 
-  Operation `creator_lists.delete`; audience business; scope `creators:write`; destructive. Options: see
-  `ClickAmbassador`.
+  Operation `creator_lists.delete`; audience business; scope `creators:write`; destructive; supports `dry_run:
+  true`. Options: see `ClickAmbassador`.
   """
   @spec delete(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorListsDeleteData.t()} | {:error, ClickAmbassador.Error.t()}
   def delete(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -2216,8 +3164,8 @@ defmodule ClickAmbassador.CreatorLists.Members do
     * `id` - path parameter (string)
     * `creator_id` - path parameter (string)
 
-  Operation `creator_lists.members.add`; audience business; scope `creators:write`. Options: see
-  `ClickAmbassador`.
+  Operation `creator_lists.members.add`; audience business; scope `creators:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec add(ClickAmbassador.Client.t(), String.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorListsMembersAddData.t()} | {:error, ClickAmbassador.Error.t()}
   def add(%ClickAmbassador.Client{} = client, id, creator_id, params \\ %{}, opts \\ []) do
@@ -2240,8 +3188,8 @@ defmodule ClickAmbassador.CreatorLists.Members do
     * `id` - path parameter (string)
     * `creator_id` - path parameter (string)
 
-  Operation `creator_lists.members.remove`; audience business; scope `creators:write`; destructive. Options:
-  see `ClickAmbassador`.
+  Operation `creator_lists.members.remove`; audience business; scope `creators:write`; destructive; supports
+  `dry_run: true`. Options: see `ClickAmbassador`.
   """
   @spec remove(ClickAmbassador.Client.t(), String.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorListsMembersRemoveData.t()} | {:error, ClickAmbassador.Error.t()}
   def remove(%ClickAmbassador.Client{} = client, id, creator_id, params \\ %{}, opts \\ []) do
@@ -2293,8 +3241,8 @@ defmodule ClickAmbassador.SavedSearches do
       (on)
     * `:notify` (boolean) - body field
 
-  Operation `saved_searches.create`; audience business; scope `creators:write`. Options: see
-  `ClickAmbassador`.
+  Operation `saved_searches.create`; audience business; scope `creators:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec create(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.SavedSearch.t()} | {:error, ClickAmbassador.Error.t()}
   def create(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
@@ -2318,8 +3266,8 @@ defmodule ClickAmbassador.SavedSearches do
     * `id` - path parameter (string)
     * `:notify` (boolean, required) - body field
 
-  Operation `saved_searches.update`; audience business; scope `creators:write`. Options: see
-  `ClickAmbassador`.
+  Operation `saved_searches.update`; audience business; scope `creators:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec update(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.SavedSearch.t()} | {:error, ClickAmbassador.Error.t()}
   def update(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -2341,8 +3289,8 @@ defmodule ClickAmbassador.SavedSearches do
 
     * `id` - path parameter (string)
 
-  Operation `saved_searches.delete`; audience business; scope `creators:write`; destructive. Options: see
-  `ClickAmbassador`.
+  Operation `saved_searches.delete`; audience business; scope `creators:write`; destructive; supports
+  `dry_run: true`. Options: see `ClickAmbassador`.
   """
   @spec delete(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.SavedSearchesDeleteData.t()} | {:error, ClickAmbassador.Error.t()}
   def delete(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -2351,6 +3299,164 @@ defmodule ClickAmbassador.SavedSearches do
 
   @doc "Like `delete/4`, but returns the value or raises `ClickAmbassador.Error`."
   @spec delete!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.SavedSearchesDeleteData.t()
+  def delete!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(delete(client, id, params, opts))
+  end
+end
+
+defmodule ClickAmbassador.CreatorFields do
+  @moduledoc "The `creator_fields.*` operations."
+
+  @doc """
+  The organization's custom fields on creators
+
+  The fields your organization added to its own records about creators (up to 20), each text, number or date.
+  Their values are on creators.get under `customFields`, by field id. Reads only.
+
+  Operation `creator_fields.list`; audience business; scope `creators:read`. Options: see `ClickAmbassador`.
+  """
+  @spec list(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, [ClickAmbassador.Models.CreatorField.t()]} | {:error, ClickAmbassador.Error.t()}
+  def list(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "creator_fields.list", %{}, params, opts, fn body -> ClickAmbassador.Decode.list(body["data"], &ClickAmbassador.Models.CreatorField.from_map/1) end)
+  end
+
+  @doc "Like `list/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec list!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: [ClickAmbassador.Models.CreatorField.t()]
+  def list!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(list(client, params, opts))
+  end
+
+  @doc """
+  Replace the organization's custom fields on creators
+
+  Sets the whole list of field definitions. Send a field with its `id` to keep it (and its values) under a new
+  label; leave `id` out to add one. A field left out is removed and its values are no longer shown. Labels
+  must differ: they are the column names of the CSV export and import. Private to the organization; creators
+  never see these. Free.
+
+  ## Parameters
+
+    * `:definitions` (list of map, required) - body field
+
+  Operation `creator_fields.set`; audience business; scope `creators:write`; destructive; supports `dry_run:
+  true`. Options: see `ClickAmbassador`.
+  """
+  @spec set(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, [ClickAmbassador.Models.CreatorField.t()]} | {:error, ClickAmbassador.Error.t()}
+  def set(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "creator_fields.set", %{}, params, opts, fn body -> ClickAmbassador.Decode.list(body["data"], &ClickAmbassador.Models.CreatorField.from_map/1) end)
+  end
+
+  @doc "Like `set/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec set!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: [ClickAmbassador.Models.CreatorField.t()]
+  def set!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(set(client, params, opts))
+  end
+end
+
+defmodule ClickAmbassador.CreatorTasks do
+  @moduledoc "The `creator_tasks.*` operations."
+
+  @doc """
+  The organization's tasks about creators
+
+  To-dos your team keeps on creators, soonest due first and undated last, each with the creator's name. Filter
+  to one creator or to the ones still open. Reads only.
+
+  ## Parameters
+
+    * `:creator_id` (string) - query parameter
+    * `:open` (boolean) - true: only tasks not done yet
+
+  Operation `creator_tasks.list`; audience business; scope `creators:read`. Options: see `ClickAmbassador`.
+  """
+  @spec list(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, [ClickAmbassador.Models.CreatorTaskWithCreator.t()]} | {:error, ClickAmbassador.Error.t()}
+  def list(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "creator_tasks.list", %{}, params, opts, fn body -> ClickAmbassador.Decode.list(body["data"], &ClickAmbassador.Models.CreatorTaskWithCreator.from_map/1) end)
+  end
+
+  @doc "Like `list/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec list!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: [ClickAmbassador.Models.CreatorTaskWithCreator.t()]
+  def list!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(list(client, params, opts))
+  end
+
+  @doc """
+  Add a task about a creator
+
+  Records something a member has to do about a creator, with an optional due time. When it falls due and is
+  not done, the assignee (the token holder when nobody is assigned) gets one notification and email. Starts
+  the organization's record of the creator as a prospect when there is none. Private to the organization.
+  Free.
+
+  ## Parameters
+
+    * `:creator_id` (string, required) - body field
+    * `:title` (string, required) - body field
+    * `:due_at` (DateTime or ISO 8601 string) - body field
+    * `:assignee_user_id` (string) - A member of the organization; absent: you
+
+  Operation `creator_tasks.create`; audience business; scope `creators:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
+  """
+  @spec create(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorTask.t()} | {:error, ClickAmbassador.Error.t()}
+  def create(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "creator_tasks.create", %{}, params, opts, fn body -> ClickAmbassador.Models.CreatorTask.from_map(body["data"]) end)
+  end
+
+  @doc "Like `create/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec create!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.CreatorTask.t()
+  def create!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(create(client, params, opts))
+  end
+
+  @doc """
+  Edit a task, or mark it done
+
+  Changes the title, due time or assignee, or sets `done`. Only the fields sent change. A new due time is
+  reminded about again; a done task never is.
+
+  ## Parameters
+
+    * `id` - path parameter (string)
+    * `:title` (string) - body field
+    * `:due_at` (DateTime or ISO 8601 string) - body field
+    * `:assignee_user_id` (string) - body field
+    * `:done` (boolean) - body field
+
+  Operation `creator_tasks.update`; audience business; scope `creators:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
+  """
+  @spec update(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorTask.t()} | {:error, ClickAmbassador.Error.t()}
+  def update(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "creator_tasks.update", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.CreatorTask.from_map(body["data"]) end)
+  end
+
+  @doc "Like `update/4`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec update!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.CreatorTask.t()
+  def update!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(update(client, id, params, opts))
+  end
+
+  @doc """
+  Delete a task
+
+  Removes one of the organization's tasks about a creator for good, done or not; no reminder is sent for it
+  afterwards. To keep it as history, mark it done with creator_tasks.update instead.
+
+  ## Parameters
+
+    * `id` - path parameter (string)
+
+  Operation `creator_tasks.delete`; audience business; scope `creators:write`; destructive; supports `dry_run:
+  true`. Options: see `ClickAmbassador`.
+  """
+  @spec delete(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorTasksDeleteData.t()} | {:error, ClickAmbassador.Error.t()}
+  def delete(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "creator_tasks.delete", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.CreatorTasksDeleteData.from_map(body["data"]) end)
+  end
+
+  @doc "Like `delete/4`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec delete!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.CreatorTasksDeleteData.t()
   def delete!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
     ClickAmbassador.Client.unwrap!(delete(client, id, params, opts))
   end
@@ -2400,7 +3506,8 @@ defmodule ClickAmbassador.Rules do
     * `:config` (map) - body field
     * `:enabled` (boolean) - body field
 
-  Operation `rules.create`; audience business; scope `campaigns:write`. Options: see `ClickAmbassador`.
+  Operation `rules.create`; audience business; scope `campaigns:write`; supports `dry_run: true`. Options: see
+  `ClickAmbassador`.
   """
   @spec create(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.AutomationRule.t()} | {:error, ClickAmbassador.Error.t()}
   def create(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
@@ -2426,7 +3533,8 @@ defmodule ClickAmbassador.Rules do
     * `:enabled` (boolean) - body field
     * `:config` (map) - body field
 
-  Operation `rules.update`; audience business; scope `campaigns:write`. Options: see `ClickAmbassador`.
+  Operation `rules.update`; audience business; scope `campaigns:write`; supports `dry_run: true`. Options: see
+  `ClickAmbassador`.
   """
   @spec update(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.AutomationRule.t()} | {:error, ClickAmbassador.Error.t()}
   def update(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -2449,8 +3557,8 @@ defmodule ClickAmbassador.Rules do
 
     * `id` - path parameter (string)
 
-  Operation `rules.delete`; audience business; scope `campaigns:write`; destructive. Options: see
-  `ClickAmbassador`.
+  Operation `rules.delete`; audience business; scope `campaigns:write`; destructive; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec delete(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.RulesDeleteData.t()} | {:error, ClickAmbassador.Error.t()}
   def delete(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -2528,7 +3636,8 @@ defmodule ClickAmbassador.Webhooks do
     * `:events` (list of string) - body field
     * `:enabled` (boolean) - body field
 
-  Operation `webhooks.update`; audience business; scope `organization:write`. Options: see `ClickAmbassador`.
+  Operation `webhooks.update`; audience business; scope `organization:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec update(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.WebhooksUpdateData.t()} | {:error, ClickAmbassador.Error.t()}
   def update(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -2550,8 +3659,8 @@ defmodule ClickAmbassador.Webhooks do
 
     * `id` - path parameter (string)
 
-  Operation `webhooks.delete`; audience business; scope `organization:write`; destructive. Options: see
-  `ClickAmbassador`.
+  Operation `webhooks.delete`; audience business; scope `organization:write`; destructive; supports `dry_run:
+  true`. Options: see `ClickAmbassador`.
   """
   @spec delete(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.WebhooksDeleteData.t()} | {:error, ClickAmbassador.Error.t()}
   def delete(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -2745,7 +3854,9 @@ defmodule ClickAmbassador.Sandbox.Drafts do
     * `:campaign_id` (string, required) - body field
     * `:creator_id` (string, required) - body field
     * `:platform` (string, required) - One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
-    * `:url` (string, required) - Any address: nothing is fetched
+    * `:url` (string, required) - Any address. Where it is a video file at a public https address, it is
+      fetched once: its frames are kept to compare the post with, and what is said in it is checked against
+      the brief
     * `:caption` (string) - body field
     * `:hashtags` (list of string) - body field
     * `:note` (string) - body field
@@ -2788,6 +3899,9 @@ defmodule ClickAmbassador.Sandbox.Publications do
     * `:views` (integer) - 0 when absent
     * `:draft_id` (string) - The approved draft this clip was made from; when absent, the creator's newest
       approved draft without a post is used
+    * `:video_url` (string) - The video as it was posted, a file at a public https address: its frames and
+      what is said in it are compared with the approved draft (`postMatch` on the draft). Post a different
+      video than the approved one to see the clip held
 
   Operation `sandbox.publications.submit`; audience business; scope `campaigns:write`. Options: see
   `ClickAmbassador`.
@@ -2840,6 +3954,7 @@ defmodule ClickAmbassador.Assets do
 
   Files and copy the organization gives creators to work with (videos, images, logos, captions), newest first.
   Without a filter: everything. `campaignId`: one campaign's assets. `library=true`: only assets not tied to a
+  campaign. An asset with `angleId` or `platform` belongs to the kit of that angle or platform of its
   campaign. Reads only.
 
   ## Parameters
@@ -2890,8 +4005,13 @@ defmodule ClickAmbassador.Assets do
     * `:usage_notes` (string) - How creators may use the asset
     * `:campaign_id` (string) - The campaign the asset belongs to; null keeps it in the organization's
       library
+    * `:angle_id` (string) - The id of one of the campaign's brief angles: the asset is part of that angle's
+      kit, and creators who pick the angle get it. Null: for every angle. Needs `campaignId`
+    * `:platform` (string) - The platform the asset is cut for (a 9:16 cut for TikTok, a 16:9 one for
+      YouTube); null: for any One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
 
-  Operation `assets.create`; audience business; scope `content:write`. Options: see `ClickAmbassador`.
+  Operation `assets.create`; audience business; scope `content:write`; supports `dry_run: true`. Options: see
+  `ClickAmbassador`.
   """
   @spec create(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Asset.t()} | {:error, ClickAmbassador.Error.t()}
   def create(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
@@ -2950,8 +4070,13 @@ defmodule ClickAmbassador.Assets do
     * `:usage_notes` (string) - How creators may use the asset
     * `:campaign_id` (string) - The campaign the asset belongs to; null keeps it in the organization's
       library
+    * `:angle_id` (string) - The id of one of the campaign's brief angles: the asset is part of that angle's
+      kit, and creators who pick the angle get it. Null: for every angle. Needs `campaignId`
+    * `:platform` (string) - The platform the asset is cut for (a 9:16 cut for TikTok, a 16:9 one for
+      YouTube); null: for any One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
 
-  Operation `assets.update`; audience business; scope `content:write`. Options: see `ClickAmbassador`.
+  Operation `assets.update`; audience business; scope `content:write`; supports `dry_run: true`. Options: see
+  `ClickAmbassador`.
   """
   @spec update(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Asset.t()} | {:error, ClickAmbassador.Error.t()}
   def update(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -2974,8 +4099,8 @@ defmodule ClickAmbassador.Assets do
 
     * `id` - path parameter (string)
 
-  Operation `assets.delete`; audience business; scope `content:write`; destructive. Options: see
-  `ClickAmbassador`.
+  Operation `assets.delete`; audience business; scope `content:write`; destructive; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec delete(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.AssetsDeleteData.t()} | {:error, ClickAmbassador.Error.t()}
   def delete(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -3030,7 +4155,8 @@ defmodule ClickAmbassador.Conversations do
     * `:creator_id` (string, required) - body field
     * `:subject` (any JSON value) - body field
 
-  Operation `conversations.start`; audience business; scope `messages:write`. Options: see `ClickAmbassador`.
+  Operation `conversations.start`; audience business; scope `messages:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec start(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Conversation.t()} | {:error, ClickAmbassador.Error.t()}
   def start(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
@@ -3078,8 +4204,8 @@ defmodule ClickAmbassador.Conversations do
 
     * `id` - path parameter (string)
 
-  Operation `conversations.mark_read`; audience business; scope `messages:write`. Options: see
-  `ClickAmbassador`.
+  Operation `conversations.mark_read`; audience business; scope `messages:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec mark_read(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.ConversationsMarkReadData.t()} | {:error, ClickAmbassador.Error.t()}
   def mark_read(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -3104,7 +4230,8 @@ defmodule ClickAmbassador.Conversations do
     * `id` - path parameter (string)
     * `:blocked` (boolean, required) - body field
 
-  Operation `conversations.block`; audience business; scope `messages:write`. Options: see `ClickAmbassador`.
+  Operation `conversations.block`; audience business; scope `messages:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec block(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.ConversationsBlockData.t()} | {:error, ClickAmbassador.Error.t()}
   def block(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -3128,7 +4255,8 @@ defmodule ClickAmbassador.Conversations do
     * `id` - path parameter (string)
     * `:reason` (string, required) - body field
 
-  Operation `conversations.report`; audience business; scope `messages:write`. Options: see `ClickAmbassador`.
+  Operation `conversations.report`; audience business; scope `messages:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec report(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.ConversationsReportData.t()} | {:error, ClickAmbassador.Error.t()}
   def report(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -3207,7 +4335,8 @@ defmodule ClickAmbassador.Replies do
     * `:title` (string, required) - body field
     * `:body` (string, required) - body field
 
-  Operation `replies.create`; audience business; scope `organization:write`. Options: see `ClickAmbassador`.
+  Operation `replies.create`; audience business; scope `organization:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec create(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, [ClickAmbassador.Models.SavedReply.t()]} | {:error, ClickAmbassador.Error.t()}
   def create(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
@@ -3232,7 +4361,8 @@ defmodule ClickAmbassador.Replies do
     * `:title` (string, required) - body field
     * `:body` (string, required) - body field
 
-  Operation `replies.update`; audience business; scope `organization:write`. Options: see `ClickAmbassador`.
+  Operation `replies.update`; audience business; scope `organization:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec update(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, [ClickAmbassador.Models.SavedReply.t()]} | {:error, ClickAmbassador.Error.t()}
   def update(%ClickAmbassador.Client{} = client, reply_id, params \\ %{}, opts \\ []) do
@@ -3255,8 +4385,8 @@ defmodule ClickAmbassador.Replies do
 
     * `reply_id` - path parameter (string)
 
-  Operation `replies.delete`; audience business; scope `organization:write`; destructive. Options: see
-  `ClickAmbassador`.
+  Operation `replies.delete`; audience business; scope `organization:write`; destructive; supports `dry_run:
+  true`. Options: see `ClickAmbassador`.
   """
   @spec delete(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, [ClickAmbassador.Models.SavedReply.t()]} | {:error, ClickAmbassador.Error.t()}
   def delete(%ClickAmbassador.Client{} = client, reply_id, params \\ %{}, opts \\ []) do
@@ -3559,8 +4689,8 @@ defmodule ClickAmbassador.Orders do
     * `id` - path parameter (string)
     * `:note` (string, required) - body field
 
-  Operation `orders.request_revision`; audience business; scope `orders:write`. Options: see
-  `ClickAmbassador`.
+  Operation `orders.request_revision`; audience business; scope `orders:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec request_revision(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Order.t()} | {:error, ClickAmbassador.Error.t()}
   def request_revision(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -3638,7 +4768,8 @@ defmodule ClickAmbassador.Reviews do
     * `:body` (string, required) - body field
     * `:private_note` (string) - body field
 
-  Operation `reviews.create`; audience business; scope `reviews:write`. Options: see `ClickAmbassador`.
+  Operation `reviews.create`; audience business; scope `reviews:write`; supports `dry_run: true`. Options: see
+  `ClickAmbassador`.
   """
   @spec create(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Review.t()} | {:error, ClickAmbassador.Error.t()}
   def create(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
@@ -3662,7 +4793,8 @@ defmodule ClickAmbassador.Reviews do
     * `id` - path parameter (string)
     * `:reason` (string, required) - body field
 
-  Operation `reviews.report`; audience business; scope `reviews:write`. Options: see `ClickAmbassador`.
+  Operation `reviews.report`; audience business; scope `reviews:write`; supports `dry_run: true`. Options: see
+  `ClickAmbassador`.
   """
   @spec report(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.ReviewsReportData.t()} | {:error, ClickAmbassador.Error.t()}
   def report(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -3714,8 +4846,8 @@ defmodule ClickAmbassador.Notifications do
 
     * `:ids` (list of string) - body field
 
-  Operation `notifications.mark_read`; audience business; scope `notifications:write`. Options: see
-  `ClickAmbassador`.
+  Operation `notifications.mark_read`; audience business; scope `notifications:write`; supports `dry_run:
+  true`. Options: see `ClickAmbassador`.
   """
   @spec mark_read(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.NotificationsMarkReadData.t()} | {:error, ClickAmbassador.Error.t()}
   def mark_read(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
@@ -3736,8 +4868,9 @@ defmodule ClickAmbassador.Organization do
   The token's organization
 
   The organization's profile and public company page (tagline, cover, accent colour, links, featured
-  campaign), its platform fee in basis points when it has its own, whether it is verified or suspended, the
-  token holder's role and its public rating. Reads only.
+  campaigns, and `page`: its sections, media, theme, sharing and brand guidelines), its `verification`
+  (status, method and when), its platform fee in basis points when it has its own, whether it is verified or
+  suspended, the token holder's role and its public rating. Reads only.
 
   Operation `organization.get`; audience business; scope `organization:read`. Options: see `ClickAmbassador`.
   """
@@ -3768,8 +4901,8 @@ defmodule ClickAmbassador.Organization do
     * `:country` (string) - ISO 3166-1 alpha-2
     * `:contact_email` (string) - body field
 
-  Operation `organization.update`; audience business; scope `organization:write`. Options: see
-  `ClickAmbassador`.
+  Operation `organization.update`; audience business; scope `organization:write`; supports `dry_run: true`.
+  Options: see `ClickAmbassador`.
   """
   @spec update(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Organization.t()} | {:error, ClickAmbassador.Error.t()}
   def update(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
@@ -3789,12 +4922,23 @@ defmodule ClickAmbassador.Organization.Page do
   @doc """
   Edit the public company page
 
-  Changes what creators see on the organization's public page: tagline, description, industry, website, logo
-  and cover (as addresses), accent colour (#rrggbb), up to 8 links and the featured campaign (one of this
-  organization's). Only the fields sent change; send null to clear one. Public at once.
+  Changes what creators see on the organization's public page, which is at /companies/<slug> and at the short
+  /<slug>; `slug` changes that address. The header: tagline, description, industry, website, logo and cover
+  (as addresses), accent colour (#rrggbb), up to 8 links. The page itself: `sections` (their order, and which
+  are hidden), `about`, `values` (3 to 6 cards), `faq`, `gallery` (images and videos), `press`, `contact`,
+  `guidelines` (do's, don'ts, approved and banned claims), `featuredCampaignIds` (pinned, in order;
+  `featuredCampaignId` is the single form of the same thing), `stats` (which figures computed by Click
+  Ambassador the page shows), `videoUrl`, `secondaryColor`, `logoDarkUrl`, `coverFocus`, `coverMobileUrl` (a
+  crop for phones), `theme` (button corners and heading style, from fixed lists) and `seo` (title, description
+  and image of a shared link; `noindex`). An address is one you host or the `url` assets.upload_url returned.
+  Only the fields sent change, each as a whole; send null to clear one. Public at once.
 
   ## Parameters
 
+    * `:slug` (string) - The company's address: the page is at /companies/<slug> and at the short /<slug>.
+      Lowercase letters, digits and hyphens, 2 to 48 characters, not a name Click Ambassador uses itself
+      (`invalid`) or another company has (`conflict`). The old address redirects to the new one for good and
+      stays reserved for this organization (`previousSlugs`)
     * `:tagline` (string) - body field
     * `:description` (string) - body field
     * `:industry` (string) - body field
@@ -3804,9 +4948,33 @@ defmodule ClickAmbassador.Organization.Page do
     * `:accent_color` (string) - body field
     * `:social_links` (list of map) - body field
     * `:featured_campaign_id` (string) - body field
+    * `:sections` (map) - body field
+    * `:about` (string) - Plain text. A blank line starts a paragraph; a line starting with `## ` is a
+      heading
+    * `:values` (list of map) - Why creators work with the company: none, or 3 to 6 cards
+    * `:faq` (list of map) - body field
+    * `:gallery` (list of map) - body field
+    * `:press` (list of map) - "As seen on": where the company was written about
+    * `:contact` (list of map) - body field
+    * `:featured_campaign_ids` (list of string) - Campaigns of this organization pinned to the top of the
+      page, in this order, while they are listed
+    * `:stats` (list of string) - Which computed figures the page shows. Each appears only once there are
+      enough records behind it
+    * `:video_url` (string) - A video in place of the cover: an uploaded MP4 (assets.upload_url), or a
+      YouTube or TikTok link
+    * `:secondary_color` (string) - With the accent colour, shades the band behind the page header
+    * `:logo_dark_url` (string) - The logo shown to visitors whose device uses a dark theme
+    * `:cover_mobile_url` (string) - A cover cropped for phones, shown in place of the cover on screens
+      narrower than 640 px
+    * `:theme` (map) - body field
+    * `:cover_focus` (map) - The point of the cover image that stays in view when it is cropped, in percent
+      from the left and from the top
+    * `:seo` (map) - body field
+    * `:guidelines` (map) - Brand guidelines, shown on the company page and linked from every campaign's
+      brief
 
-  Operation `organization.page.update`; audience business; scope `organization:write`. Options: see
-  `ClickAmbassador`.
+  Operation `organization.page.update`; audience business; scope `organization:write`; supports `dry_run:
+  true`. Options: see `ClickAmbassador`.
   """
   @spec update(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Organization.t()} | {:error, ClickAmbassador.Error.t()}
   def update(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
@@ -3817,6 +4985,102 @@ defmodule ClickAmbassador.Organization.Page do
   @spec update!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.Organization.t()
   def update!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
     ClickAmbassador.Client.unwrap!(update(client, params, opts))
+  end
+
+  @doc """
+  Recruiting links: visits and applications per source
+
+  A link to the company page or to a campaign listing with `?ref=<source>` (letters, digits, - and _, like
+  `?ref=tiktok-bio`) is counted under that source, and a creator who arrives by it and applies or joins keeps
+  it on the application. Per source: `visits` (openings of the company page and of listings, one per visitor,
+  page and day; bots are left out), `uniqueVisitors` (different visitors among them, told apart per day by a
+  hash of address and browser that is not kept beyond it), `applicationsStarted` (join forms opened) and
+  `applications` (creators who applied or joined). The row with `source` null counts openings without a ref.
+  Most visited first. Reads only.
+
+  Operation `organization.page.sources`; audience business; scope `analytics:read`. Options: see
+  `ClickAmbassador`.
+  """
+  @spec sources(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, [ClickAmbassador.Models.PageSource.t()]} | {:error, ClickAmbassador.Error.t()}
+  def sources(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "organization.page.sources", %{}, params, opts, fn body -> ClickAmbassador.Decode.list(body["data"], &ClickAmbassador.Models.PageSource.from_map/1) end)
+  end
+
+  @doc "Like `sources/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec sources!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: [ClickAmbassador.Models.PageSource.t()]
+  def sources!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(sources(client, params, opts))
+  end
+
+  @doc """
+  Company page and listings in figures
+
+  Over the company page and the organization's campaign listings together: `views` and `uniqueVisitors`
+  (counted as in organization.page.sources), `applicationsStarted` (join forms opened by signed-in creators)
+  and `applicationsFinished` (creators who applied or joined, by any way in), `sections` (for each part of the
+  company page, in how many visits it scrolled into view) and `sources` (the rows of
+  organization.page.sources). Counted from the day visitors were first told apart; earlier openings are in
+  `views` only. Reads only.
+
+  Operation `organization.page.analytics`; audience business; scope `analytics:read`. Options: see
+  `ClickAmbassador`.
+  """
+  @spec analytics(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.PageAnalytics.t()} | {:error, ClickAmbassador.Error.t()}
+  def analytics(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "organization.page.analytics", %{}, params, opts, fn body -> ClickAmbassador.Models.PageAnalytics.from_map(body["data"]) end)
+  end
+
+  @doc "Like `analytics/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec analytics!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.PageAnalytics.t()
+  def analytics!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(analytics(client, params, opts))
+  end
+end
+
+defmodule ClickAmbassador.Organization.Verification do
+  @moduledoc "The `organization.verification.*` operations."
+
+  @doc """
+  Start verifying the organization by its website's domain
+
+  Returns a DNS TXT record to create on the domain of the organization's website (set `website` first). Once
+  it is there, call organization.verification.check. Calling this again for the same domain returns the same
+  record; changing the website afterwards ends the check and a verification made this way. The only method
+  here is DNS. Needs a member who manages the organization. Free.
+
+  Operation `organization.verification.start`; audience business; scope `organization:write`; supports
+  `dry_run: true`. Options: see `ClickAmbassador`.
+  """
+  @spec start(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.VerificationRecord.t()} | {:error, ClickAmbassador.Error.t()}
+  def start(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "organization.verification.start", %{}, params, opts, fn body -> ClickAmbassador.Models.VerificationRecord.from_map(body["data"]) end)
+  end
+
+  @doc "Like `start/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec start!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.VerificationRecord.t()
+  def start!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(start(client, params, opts))
+  end
+
+  @doc """
+  Look for the verification record and verify the organization
+
+  Looks up the TXT record organization.verification.start issued. Found: the organization is `verified` and
+  its page and campaign cards carry the Verified badge. Not found yet: still `pending` (a new DNS record can
+  take up to an hour to be seen); call again later. `unverified` when no check was started.
+
+  Operation `organization.verification.check`; audience business; scope `organization:write`. Options: see
+  `ClickAmbassador`.
+  """
+  @spec check(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.OrganizationVerification.t()} | {:error, ClickAmbassador.Error.t()}
+  def check(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "organization.verification.check", %{}, params, opts, fn body -> ClickAmbassador.Models.OrganizationVerification.from_map(body["data"]) end)
+  end
+
+  @doc "Like `check/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec check!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.OrganizationVerification.t()
+  def check!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(check(client, params, opts))
   end
 end
 
@@ -3859,8 +5123,8 @@ defmodule ClickAmbassador.Organization.CampaignDefaults do
     * `:hold_days` (integer) - body field
     * `:eligibility` (map) - body field
 
-  Operation `organization.campaign_defaults.update`; audience business; scope `organization:write`. Options:
-  see `ClickAmbassador`.
+  Operation `organization.campaign_defaults.update`; audience business; scope `organization:write`; supports
+  `dry_run: true`. Options: see `ClickAmbassador`.
   """
   @spec update(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CampaignDefaults.t()} | {:error, ClickAmbassador.Error.t()}
   def update(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
@@ -3910,8 +5174,8 @@ defmodule ClickAmbassador.Organization.AiKey do
   Deletes the stored key. From then on drafts are checked for prohibited claims word for word only, and
   nothing more is billed to the key. Checks already made stay on their drafts.
 
-  Operation `organization.ai_key.remove`; audience business; scope `organization:write`; destructive. Options:
-  see `ClickAmbassador`.
+  Operation `organization.ai_key.remove`; audience business; scope `organization:write`; destructive; supports
+  `dry_run: true`. Options: see `ClickAmbassador`.
   """
   @spec remove(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.OrganizationAiKeyRemoveData.t()} | {:error, ClickAmbassador.Error.t()}
   def remove(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
@@ -3960,7 +5224,8 @@ defmodule ClickAmbassador.Brands do
     * `:description` (string) - body field
     * `:logo_url` (string) - The logo's address; files are linked, not uploaded
 
-  Operation `brands.create`; audience business; scope `organization:write`. Options: see `ClickAmbassador`.
+  Operation `brands.create`; audience business; scope `organization:write`; supports `dry_run: true`. Options:
+  see `ClickAmbassador`.
   """
   @spec create(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Brand.t()} | {:error, ClickAmbassador.Error.t()}
   def create(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
@@ -3987,7 +5252,8 @@ defmodule ClickAmbassador.Brands do
     * `:description` (string) - body field
     * `:logo_url` (string) - The logo's address; files are linked, not uploaded
 
-  Operation `brands.update`; audience business; scope `organization:write`. Options: see `ClickAmbassador`.
+  Operation `brands.update`; audience business; scope `organization:write`; supports `dry_run: true`. Options:
+  see `ClickAmbassador`.
   """
   @spec update(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.Brand.t()} | {:error, ClickAmbassador.Error.t()}
   def update(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -4009,8 +5275,8 @@ defmodule ClickAmbassador.Brands do
 
     * `id` - path parameter (string)
 
-  Operation `brands.delete`; audience business; scope `organization:write`; destructive. Options: see
-  `ClickAmbassador`.
+  Operation `brands.delete`; audience business; scope `organization:write`; destructive; supports `dry_run:
+  true`. Options: see `ClickAmbassador`.
   """
   @spec delete(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.BrandsDeleteData.t()} | {:error, ClickAmbassador.Error.t()}
   def delete(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
@@ -4152,7 +5418,9 @@ defmodule ClickAmbassador.Profile do
 
   Changes only the fields sent; the public page (when listed) shows them at once. Images are given as https
   URLs: files cannot be uploaded through the API. `listedPublicly: false` removes the creator from the public
-  directory. A taken or reserved username answers 409 or 422.
+  directory. `showcaseClips: true` lets the companies the creator worked with show their verified clips on
+  public pages (with an earnings band, never the amount); false takes them down at once. A taken or reserved
+  username answers 409 or 422.
 
   ## Parameters
 
@@ -4177,6 +5445,7 @@ defmodule ClickAmbassador.Profile do
     * `:preferred_platforms` (list of string) - body field
     * `:creator_types` (list of string) - body field
     * `:listed_publicly` (boolean) - body field
+    * `:showcase_clips` (boolean) - body field
 
   Operation `profile.update`; audience creator; scope `profile:write`. Options: see `ClickAmbassador`.
   """
@@ -4189,6 +5458,33 @@ defmodule ClickAmbassador.Profile do
   @spec update!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.CreatorProfile.t()
   def update!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
     ClickAmbassador.Client.unwrap!(update(client, params, opts))
+  end
+end
+
+defmodule ClickAmbassador.Profile.Referrals do
+  @moduledoc "The `profile.referrals.*` operations."
+
+  @doc """
+  The creator's invite link for other creators, and what it earned
+
+  `url` is the creator's own link to share with creators who are not on Click Ambassador yet; whoever signs up
+  through it within 30 days counts as invited by them. A clipping campaign whose terms carry
+  `creatorReferralBonusCents` pays that bonus to the inviter, from its budget and once per invited creator,
+  when the invited creator gets a first clip verified there; it is held like any earning, and not paid when
+  both accounts are one person. `invited` counts sign-ups; `bonuses` what was earned per currency, reversed
+  ones left out. Reads only.
+
+  Operation `profile.referrals.get`; audience creator; scope `profile:read`. Options: see `ClickAmbassador`.
+  """
+  @spec get(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.CreatorReferrals.t()} | {:error, ClickAmbassador.Error.t()}
+  def get(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "profile.referrals.get", %{}, params, opts, fn body -> ClickAmbassador.Models.CreatorReferrals.from_map(body["data"]) end)
+  end
+
+  @doc "Like `get/3`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec get!(ClickAmbassador.Client.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.CreatorReferrals.t()
+  def get!(%ClickAmbassador.Client{} = client, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(get(client, params, opts))
   end
 end
 
@@ -4388,6 +5684,64 @@ defmodule ClickAmbassador.SocialAccounts.Verification do
   @spec check!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.SocialAccountsVerificationCheckData.t()
   def check!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
     ClickAmbassador.Client.unwrap!(check(client, id, params, opts))
+  end
+end
+
+defmodule ClickAmbassador.SocialAccounts.MessageCode do
+  @moduledoc "The `social_accounts.message_code.*` operations."
+
+  import Kernel, except: [send: 2]
+
+  @doc """
+  Send a code to the account as a direct message
+
+  Sends a code to the account as a direct message from Click Ambassador's own account on that platform
+  (Instagram today); the creator reads it there and gives it to social_accounts.message_code.confirm. It
+  arrives within a few minutes and may land in message requests. The code is never returned here. A new one
+  can be sent every two minutes (429 before that), and it lasts 30 minutes. Platforms where no message can be
+  sent answer 422 `unsupported`: use the bio code or sign-in.
+
+  ## Parameters
+
+    * `id` - path parameter (string)
+
+  Operation `social_accounts.message_code.send`; audience creator; scope `profile:write`. Options: see
+  `ClickAmbassador`.
+  """
+  @spec send(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.SocialAccountsMessageCodeSendData.t()} | {:error, ClickAmbassador.Error.t()}
+  def send(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "social_accounts.message_code.send", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.SocialAccountsMessageCodeSendData.from_map(body["data"]) end)
+  end
+
+  @doc "Like `send/4`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec send!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.SocialAccountsMessageCodeSendData.t()
+  def send!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(send(client, id, params, opts))
+  end
+
+  @doc """
+  Confirm the code received by direct message
+
+  `verified: true` proves the account is the creator's (`ownershipProof: dm_code`); the follower count stays
+  self-reported. `false` means the code is wrong; five wrong tries void it and a new one must be sent.
+
+  ## Parameters
+
+    * `id` - path parameter (string)
+    * `:code` (string, required) - body field
+
+  Operation `social_accounts.message_code.confirm`; audience creator; scope `profile:write`. Options: see
+  `ClickAmbassador`.
+  """
+  @spec confirm(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.SocialAccountsMessageCodeConfirmData.t()} | {:error, ClickAmbassador.Error.t()}
+  def confirm(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "social_accounts.message_code.confirm", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.SocialAccountsMessageCodeConfirmData.from_map(body["data"]) end)
+  end
+
+  @doc "Like `confirm/4`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec confirm!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.SocialAccountsMessageCodeConfirmData.t()
+  def confirm!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(confirm(client, id, params, opts))
   end
 end
 
@@ -4874,6 +6228,8 @@ defmodule ClickAmbassador.Creator.Campaigns do
   ## Parameters
 
     * `id` - path parameter (string)
+    * `:locale` (string) - The language to read the listing in, like `es`; left out: the first of the
+      creator's profile languages the business wrote a translation for
 
   Operation `creator.campaigns.get`; audience creator; scope `applications:read`. Options: see
   `ClickAmbassador`.
@@ -4906,6 +6262,8 @@ defmodule ClickAmbassador.Creator.Campaigns do
     * `:social_account_ids` (list of string) - The creator's accounts to promote with; default: all theirs
       on the campaign's platforms
     * `:answers` (map of string) - Answers to the application questions, by question id
+    * `:ref` (string) - The `?ref=` of the recruiting link the creator came by, kept on the participation as
+      `source`
 
   Operation `creator.campaigns.join`; audience creator; scope `applications:write`; supports `dry_run: true`.
   Options: see `ClickAmbassador`.
@@ -4930,11 +6288,15 @@ defmodule ClickAmbassador.Creator.Campaigns.Assets do
 
   The files and links the business provides for a campaign (footage, logos, guidelines). Accepted participants
   get everything; anyone else who may view the campaign gets only the assets open to them. `canDownload` is
-  false for view-only assets. Reads only.
+  false for view-only assets. An asset may be made for one of the brief's angles (`angleId`) or one platform
+  (`platform`); `angle` and `platform` narrow the list to that kit, which always includes the assets made for
+  every angle and platform. Reads only.
 
   ## Parameters
 
     * `id` - path parameter (string)
+    * `:angle` (string) - An angle of the brief, by id or name
+    * `:platform` (string) - One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
 
   Operation `creator.campaigns.assets.list`; audience creator; scope `applications:read`. Options: see
   `ClickAmbassador`.
@@ -4948,6 +6310,36 @@ defmodule ClickAmbassador.Creator.Campaigns.Assets do
   @spec list!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: [ClickAmbassador.Models.CreatorCampaignAsset.t()]
   def list!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
     ClickAmbassador.Client.unwrap!(list(client, id, params, opts))
+  end
+end
+
+defmodule ClickAmbassador.Creator.Campaigns.Clips do
+  @moduledoc "The `creator.campaigns.clips.*` operations."
+
+  @doc """
+  The creator's clips with their referral links
+
+  For a clipping campaign that also enters its creators in a referral program: each of the creator's clips
+  with its own referral link (put it in the caption or bio of that clip), its views, the clicks on the link
+  and, where known, the sign-ups, paying customers and commission it brought. Numbers that are not known are
+  null. Reads only.
+
+  ## Parameters
+
+    * `id` - path parameter (string)
+
+  Operation `creator.campaigns.clips.funnel`; audience creator; scope `content:read`. Options: see
+  `ClickAmbassador`.
+  """
+  @spec funnel(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: {:ok, ClickAmbassador.Models.ClipFunnel.t()} | {:error, ClickAmbassador.Error.t()}
+  def funnel(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.call(client, "creator.campaigns.clips.funnel", %{"id" => id}, params, opts, fn body -> ClickAmbassador.Models.ClipFunnel.from_map(body["data"]) end)
+  end
+
+  @doc "Like `funnel/4`, but returns the value or raises `ClickAmbassador.Error`."
+  @spec funnel!(ClickAmbassador.Client.t(), String.t(), ClickAmbassador.Client.params(), keyword()) :: ClickAmbassador.Models.ClipFunnel.t()
+  def funnel!(%ClickAmbassador.Client{} = client, id, params \\ %{}, opts \\ []) do
+    ClickAmbassador.Client.unwrap!(funnel(client, id, params, opts))
   end
 end
 
@@ -5094,6 +6486,11 @@ defmodule ClickAmbassador.Creator.Drafts do
     * `:campaign_id` (string, required) - body field
     * `:platform` (string, required) - Where it will be posted One of: `tiktok`, `instagram`, `youtube`,
       `facebook`, `x`.
+    * `:angle` (string) - Which of the brief's `angles` the clip will take, by id or name; the clip made
+      from the draft takes it too, and earns at the angle's `cpmPercent` when it has one
+    * `:hook` (string) - The hook of the angle's library (`brief.angles[].hooks`) the clip opens with, as
+      written there. Named without `angle`, it brings the one angle that has it. The business compares hooks
+      in publications.by_angle
 
   Operation `creator.drafts.submit`; audience creator; scope `content:write`. Options: see `ClickAmbassador`.
   """
@@ -5249,8 +6646,12 @@ defmodule ClickAmbassador.Creator.Publications do
     * `:url` (string, required) - The full link to the published clip
     * `:description` (string) - body field
     * `:evidence_url` (string) - A link that supports the submission, such as an analytics screenshot
-    * `:angle` (string) - Which of the brief's `angles` the clip takes; must be one of them when the brief
-      lists any
+    * `:angle` (string) - Which of the brief's `angles` the clip takes, by id or name; must be one of them
+      when the brief lists any. Absent: the angle of the draft it was made from. An angle with a `cpmPercent`
+      earns at that rate
+    * `:hook` (string) - The hook of the angle's library (`brief.angles[].hooks`) the clip opens with, as
+      written there. Named without `angle`, it brings the one angle that has it. Absent: the hook of the draft
+      it was made from. The business compares hooks in publications.by_angle
     * `:draft_id` (string) - The approved draft this clip was made from. Required when the campaign approves
       every publication first, or the creator's first one (422 says so)
 
@@ -5328,14 +6729,18 @@ defmodule ClickAmbassador.Creator.Publications.AdCode do
 
   In a campaign whose rights include paid ads (`rights.paidAds` on the publication), the brand needs the
   creator's authorization to run each clip as an ad: on TikTok the Spark Ads code (the clip's Ad settings,
-  Generate code), on Instagram and Facebook the partnership ad code. Send it as `code`; send null to withdraw
-  it. The brand reads it on the publication. Refused (422) where the campaign does not run ads. Moves no
-  money.
+  Generate code), on Instagram and Facebook the partnership ad code. Send it as `code`, with `expiresAt` when
+  the platform gave the code an end date (a TikTok Spark code is generated for 7, 30, 60 or 365 days), so the
+  brand is warned before it lapses; send null to withdraw it. The creator is asked for it when the clip is
+  verified and reminded once if none arrives. The brand reads it on the publication. Refused (422) where the
+  campaign does not run ads. Moves no money.
 
   ## Parameters
 
     * `id` - path parameter (string)
     * `:code` (string) - The code exactly as the platform shows it; null withdraws it
+    * `:expires_at` (DateTime or ISO 8601 string) - When the platform stops honouring the code, if it has an
+      end; must be in the future
 
   Operation `creator.publications.ad_code.set`; audience creator; scope `content:write`. Options: see
   `ClickAmbassador`.
@@ -6487,6 +7892,8 @@ defmodule ClickAmbassador.Public.Campaigns do
   ## Parameters
 
     * `id` - path parameter (string)
+    * `:locale` (string) - The language to read the listing in, like `es` or `pt-BR`: picks among the
+      translations the business wrote (`presentation.translations`). Left out: the listing as first written
 
   Operation `public.campaigns.get`; audience any; no scope needed; needs no credentials. Options: see
   `ClickAmbassador`.
@@ -6567,8 +7974,10 @@ defmodule ClickAmbassador.Public.Companies do
   @doc """
   One company page
 
-  A company's public page: description, brands, visible reviews by creators and its open campaigns (`page`
-  pages those). A suspended company or one without an open campaign reads as not found. Needs no credentials.
+  A company's public page: description, its sections (about, value cards, results, top creators, gallery,
+  questions, press, brand guidelines, contact), featured campaigns, `trust` figures computed from records,
+  brands, visible reviews by creators and its open campaigns (`page` pages those). A suspended company or one
+  without an open campaign reads as not found. Needs no credentials.
 
   ## Parameters
 
